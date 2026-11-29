@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f1d2a"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>의준이의 기말 공부방</title>
 <style>
 :root{--bg:#f7f5ef;--card:#fff;--ink:#222;--sub:#666;--line:#e5e1d8;--ok:#2f9e44;--no:#e03131;--acc:#7048e8}
@@ -324,5 +327,6 @@ function clearWrong(sid, v, i, keepView){
 }
 home();
 </script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 </body>
 </html>
