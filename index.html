@@ -128,6 +128,38 @@ input.t,textarea{width:100%;font-size:17px;padding:8px 10px;border:2px solid #cc
 .pk .a{margin-top:2px}.pk .a .k{font-weight:bold;border:1px solid #000;border-radius:4px;padding:0 4px;margin-right:2px}
 .pk .a .e{color:#333}
 .pchk{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px}.pchk input{transform:scale(1.4);margin:0 4px}
+/* ---- 가로 화면·펜 필기 ---- */
+.inkhost{position:relative}
+canvas.ink{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.pad{display:none}
+#pentool{display:none}
+@media (min-width:700px){
+ body.ink #pentool{display:flex;position:fixed;left:calc(6px + env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%);flex-direction:column;gap:6px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:6px;z-index:20;touch-action:manipulation}
+ #pentool button{width:46px;height:46px;border:2px solid transparent;border-radius:12px;background:#f5f3ec;font-size:21px;line-height:1;padding:0;cursor:pointer;font-family:inherit;color:#222;display:flex;align-items:center;justify-content:center}
+ #pentool button.on{border-color:var(--acc);background:#efe9ff}
+ #pentool i{display:block;width:22px;height:22px;border-radius:50%}#pentool i.hl{border-radius:4px;height:14px;width:28px}
+ #pentool small{font-size:11px;font-weight:bold;line-height:1.15}
+ body.ink .wrap{padding-left:76px}
+ .inkhost button:disabled,.inkhost input:disabled,.inkhost textarea:disabled{pointer-events:none}
+ .haspad > .pad{display:block;position:relative;border:2px solid #cfd8e3;border-radius:14px;margin-top:10px;min-height:max(var(--need,0px),210px);background-color:#fff;background-image:linear-gradient(#e9eff6 1px,transparent 1px),linear-gradient(90deg,#e9eff6 1px,transparent 1px);background-size:28px 28px}
+ .pad::before{content:"✏️ 연습장";position:absolute;left:10px;top:4px;font-size:12px;color:#9aa5b1}
+ .dcard.haspad > .pad{min-height:max(var(--need,0px),38vh)}
+}
+@media (orientation:landscape) and (min-width:900px){
+ .wrap{max-width:1240px}
+ .haspad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+ .haspad > .qmain{min-width:0}
+ .haspad > .pad{margin-top:0}
+ .dcard.haspad > .pad{min-height:max(var(--need,0px),calc(100vh - 96px))}
+ .haspad .dbody.hasfig{flex-direction:column;align-items:stretch}.haspad .dbody.hasfig .dfig,.haspad .dbody.hasfig .dside{flex:none}
+ .haspad .dfig svg{max-height:34vh}
+ .pgrp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+ .pgrp > .pas{position:sticky;top:8px;margin-top:10px}.pgrp > .pas.long{position:relative;top:0}
+ .card.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;gap:4px 24px;min-height:0}
+ .card.cc > h2{grid-column:1/-1}.card.cc > ul,.card.cc > .tip{grid-column:1}
+ .card.cc > .ox{grid-column:2;grid-row:2/span 3;border-top:0;border-left:2px dashed var(--line);margin:0;padding:0 0 0 20px}
+ #exbar{padding-top:4px;pointer-events:none}#exbar > *{pointer-events:auto}
+}
 @page{size:A4;margin:11mm 10mm}
 @media print{
  html,body{background:#fff!important}
@@ -235,7 +267,7 @@ function cardsPage(sid, uno, idx){
   const key = sid+'-'+uno+'-'+idx;
   let h = `<button class="back" onclick="subjectPage('${sid}')">← ${d.s.name} 단원 목록</button>
   <div class="small">${uno}단원 ${u.name} · ${idx+1}/${u.cards.length}</div>
-  <div class="card" style="border-color:${d.s.color}"><h2>${c.title}</h2><ul>${c.points.map(p=>'<li>'+p+'</li>').join('')}</ul>
+  <div class="card${c.ox.length?' cc':''}" style="border-color:${d.s.color}"><h2>${c.title}</h2><ul>${c.points.map(p=>'<li>'+p+'</li>').join('')}</ul>
   ${c.tip?'<div class="tip">💡 '+c.tip+'</div>':''}`;
   if (c.ox.length){
     h += `<div class="ox"><b>바로 확인! O일까 X일까?</b>`;
@@ -341,11 +373,13 @@ function examPage(sid, v){
   let h = `<button class="back" onclick="subjectPage('${sid}')">← ${d.s.name}</button>
   <header class="top"><h1 style="color:${d.s.color}">${d.s.name} 모의고사 ${v}회</h1></header>
   <div class="small">20문항 · 각 5점 · 시간 40분 정도로 풀어 보세요. 다 풀면 맨 아래 [채점하기]를 누르세요.</div>`;
-  const seen = {};
+  const seen = {}; let grp = null;
   qs.forEach((q, i) => {
-    if (q.pas && !seen[q.pas]){ seen[q.pas]=1; const p = d.passages[q.pas]; const nums = qs.map((x,j)=>x.pas===q.pas?j+1:null).filter(x=>x); h += `<div class="pas"><div class="pt">[${nums[0]}~${nums[nums.length-1]}] ${p.title}</div>${esc(p.text)}</div>`; }
-    h += `<div class="q" id="q-${i}">${qHTML(q, i+1, i)}</div>`;
+    if (grp && q.pas !== grp){ h += '</div></div>'; grp = null; }
+    if (q.pas && !seen[q.pas]){ seen[q.pas]=1; const p = d.passages[q.pas]; const nums = qs.map((x,j)=>x.pas===q.pas?j+1:null).filter(x=>x); grp = q.pas; h += `<div class="pgrp"><div class="pas"><div class="pt">[${nums[0]}~${nums[nums.length-1]}] ${p.title}</div>${esc(p.text)}</div><div class="pqs">`; }
+    h += `<div class="q" id="q-${i}" data-sid="${sid}">${qHTML(q, i+1, i)}</div>`;
   });
+  if (grp) h += '</div></div>';
   h += `<div class="sticky center" id="exbar"><button class="btn p" style="font-size:19px;padding:12px 30px;background:${d.s.color}" onclick="gradeExam()">채점하기</button></div>`;
   app.innerHTML = h; window.scrollTo(0,0);
 }
@@ -399,7 +433,7 @@ function wrongPage(only){
       const [v,i] = id.split('-').map(Number); const q = d.exams[v][i]; if (!q) return;
       const wid = d.s.id+'_'+v+'_'+i;
       const p = q.pas ? `<div class="pas"><div class="pt">${d.passages[q.pas].title}</div>${esc(d.passages[q.pas].text)}</div>` : '';
-      h += `<div class="q" id="q-${wid}"><div class="small">${v}회 ${i+1}번 · ${q.u}단원${TAG[d.s.id+'|'+v+'|'+i]?' · '+conc(TAG[d.s.id+'|'+v+'|'+i]).c.title:''}</div>${p}${qHTML(q, '', wid)}
+      h += `<div class="q" id="q-${wid}" data-sid="${d.s.id}"><div class="small">${v}회 ${i+1}번 · ${q.u}단원${TAG[d.s.id+'|'+v+'|'+i]?' · '+conc(TAG[d.s.id+'|'+v+'|'+i]).c.title:''}</div>${p}${qHTML(q, '', wid)}
       <button class="btn s p" style="margin-top:6px" onclick="retry('${d.s.id}',${v},${i})">확인</button></div>`;
     });
   });
@@ -616,7 +650,7 @@ function drShow(){
   const stt = stOf(cid);
   app.innerHTML = `<div class="dtop"><button class="back" onclick="${DR.mode==='diag'?`subjectPage('${DR.sid}')`:'home()'}">← 그만하기</button><span class="small">${tagTxt}</span></div>
   <div class="bar" style="margin:0 0 8px"><i style="width:${DR.mode==='diag'?DR.pos/DR.list.length*100:(DR.n-1)/DR.max*100}%;background:${d.s.color}"></i></div>
-  <div class="dcard" style="border-color:${d.s.color}"><div class="small"><b style="color:${d.s.color}">${d.s.icon} ${d.s.name}</b> · ${u.no}단원 · ${c.title} ${DR.mode!=='diag'&&stt!=='new'?`<span class="stchip" style="background:${ST[stt][1]}">${ST[stt][0]}</span>`:''}</div>
+  <div class="dcard" data-sid="${d.s.id}" style="border-color:${d.s.color}"><div class="small"><b style="color:${d.s.color}">${d.s.icon} ${d.s.name}</b> · ${u.no}단원 · ${c.title} ${DR.mode!=='diag'&&stt!=='new'?`<span class="stchip" style="background:${ST[stt][1]}">${ST[stt][0]}</span>`:''}</div>
   ${DR.cur.again?'<div class="again">🔁 비슷한 문제로 한 번 더!</div>':''}
   <div class="dbody${it.fig?' hasfig':''}">${itemHTML(it)}</div><div id="dfb"></div></div>`;
   window.scrollTo(0,0);
@@ -1209,9 +1243,9 @@ function swShow(){
   const inner = it.fig ? `<div class="dfig">${it.fig}</div><div class="dside">${body}</div>` : body;
   app.innerHTML = `<div class="dtop"><button class="back" onclick="swList()">← 그만하기</button><span class="small">수학 ${p.unit}단원 ${p.no}번 · ${p.title}</span></div>
   ${orig?'':`<div class="bar" style="margin:4px 0 8px"><i style="width:${SWR.n/SWR.max*100}%;background:#1971c2"></i></div>`}
-  <div class="dcard" style="border-color:${orig?'#e8590c':'#1971c2'}">${head}<div class="dbody${it.fig?' hasfig':''}">${inner}</div><div id="swfb"></div></div>`;
+  <div class="dcard" data-sid="${p.sid}" style="border-color:${orig?'#e8590c':'#1971c2'}">${head}<div class="dbody${it.fig?' hasfig':''}">${inner}</div><div id="swfb"></div></div>`;
   window.scrollTo(0,0);
-  const inp = document.getElementById('swin'); if (inp) setTimeout(()=>inp.focus(), 50);
+  const inp = document.getElementById('swin'); if (inp && innerWidth < 700) setTimeout(()=>inp.focus(), 50); // 태블릿은 키보드가 연습장을 가리지 않게 누를 때만 띄움
 }
 function swMatch(i,k){ const it = SWR.it; if (it.done) return; it.sel[i] = k; document.querySelectorAll('.mt'+i).forEach(b=>b.classList.remove('pick')); document.getElementById(`mt${i}-${k}`).classList.add('pick'); }
 function swNorm(s, suf){ s = String(s).replace(/\s+/g,'').replace(/[.。]$/,''); if (suf && s.endsWith(suf)) s = s.slice(0, -suf.length); return s; }
@@ -1349,6 +1383,127 @@ function swPrintShow(){
 window.addEventListener('hashchange', () => { if (location.hash === '#report') reportPage(); });
 
 if (location.hash === '#report') reportPage(); else home();
+
+// ================= 펜 필기 (S펜은 쓰기, 손가락은 넘기기·누르기) =================
+(function(){
+  const HOST = '.pad,.q,.pas,.dcard,.card:not(.center)', PK = 'ujun42_pen';
+  let P = {tool:'k', pad:{math:true}};
+  try { const t = localStorage.getItem(PK); if (t) P = Object.assign(P, JSON.parse(t)); } catch(e) {}
+  const keep = () => { try { localStorage.setItem(PK, JSON.stringify(P)); } catch(e) {} };
+  const COL = {k:'#1b1b1b', r:'#e03131', b:'#1c6dd0', h:'rgba(255,210,0,.42)'};
+  const wide = matchMedia('(min-width:700px)');
+  let undo = [], cur = null, pen = null, lastPen = 0, lastInk = 0, synth = false;
+
+  // 도구 막대
+  const bar = document.createElement('div'); bar.id = 'pentool'; bar.className = 'noprint';
+  bar.innerHTML = `<button data-t="k" aria-label="검정 펜"><i style="background:#1b1b1b"></i></button><button data-t="r" aria-label="빨강 펜"><i style="background:#e03131"></i></button><button data-t="b" aria-label="파랑 펜"><i style="background:#1c6dd0"></i></button><button data-t="h" aria-label="형광펜"><i class="hl" style="background:#ffd200"></i></button><button data-t="e" aria-label="지우개"><small>지우<br>개</small></button><button data-a="undo" aria-label="되돌리기">↩</button><button data-a="clear" aria-label="필기 모두 지우기"><small>모두<br>지움</small></button><button data-a="pad" aria-label="연습장 열고 닫기"><small>연습<br>장</small></button>`;
+  document.body.appendChild(bar);
+  const sidNow = () => { const x = app.querySelector('[data-sid]'); return x && x.dataset.sid; };
+  function paintBar(){
+    bar.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === P.tool));
+    const s = sidNow(), pb = bar.querySelector('[data-a=pad]'); pb.style.display = s ? '' : 'none'; pb.classList.toggle('on', !!P.pad[s]);
+  }
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.t) { P.tool = b.dataset.t; keep(); }
+    else if (b.dataset.a === 'undo') { const u = undo.pop(); if (u) u.forEach(([h, list]) => { h._s = list; draw(h); }); }
+    else if (b.dataset.a === 'clear') { const hs = hosts().filter(h => h._s && h._s.length); if (hs.length) { snap(hs); hs.forEach(h => { h._s = []; draw(h); }); } }
+    else { const s = sidNow(); P.pad[s] = !P.pad[s]; keep(); setup(); }
+    paintBar();
+  });
+  const hosts = () => [...app.querySelectorAll(HOST)];
+  const snap = hs => { undo.push(hs.map(h => [h, (h._s || []).slice()])); if (undo.length > 60) undo.shift(); };
+
+  // 화면이 바뀔 때: 연습장 붙이기
+  const longPas = () => app.querySelectorAll('.pgrp > .pas').forEach(p => p.classList.toggle('long', p.offsetHeight > innerHeight - 20));
+  function setup(){
+    document.body.classList.toggle('ink', !!app.querySelector(HOST));
+    app.querySelectorAll('[data-sid]').forEach(q => {
+      if (!q.querySelector(':scope > .pad')) {
+        const m = document.createElement('div'); m.className = 'qmain'; while (q.firstChild) m.appendChild(q.firstChild);
+        const p = document.createElement('div'); p.className = 'pad'; q.append(m, p);
+      }
+      q.classList.toggle('haspad', !!P.pad[q.dataset.sid]);
+    });
+    longPas();
+    undo = undo.filter(u => u.every(([h]) => h.isConnected));
+    paintBar();
+  }
+  new MutationObserver(setup).observe(app, {childList:true});
+  addEventListener('resize', longPas);
+  setup();
+
+  // 그리기
+  const ro = new ResizeObserver(es => es.forEach(e => { if (e.target.isConnected) { fit(e.target); draw(e.target); } else ro.unobserve(e.target); }));
+  function fit(h){
+    const c = h._c, d = Math.min(devicePixelRatio || 1, 2), w = h.clientWidth, t = h.clientHeight;
+    if (c._w === w && c._h === t) return; c._w = w; c._h = t;
+    c.width = Math.round(w*d); c.height = Math.round(t*d); c.style.width = w+'px'; c.style.height = t+'px'; c.getContext('2d').setTransform(d,0,0,d,0,0);
+  }
+  function host(h){ if (!h._c) { h.classList.add('inkhost'); h._s = h._s || []; h._c = document.createElement('canvas'); h._c.className = 'ink'; h.appendChild(h._c); fit(h); ro.observe(h); } return h; }
+  // 연습장 폭이 달라지면(가로↔세로) 글씨를 같은 비율로 줄여 보여 줌
+  const scale = (h, s) => h.classList.contains('pad') && h.clientWidth ? Math.min(1, h.clientWidth / s.w) : 1;
+  function line(x, s, i){
+    const p = s.p, a = p[Math.max(i-1,0)], b = p[i]; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = COL[s.t]; x.lineWidth = 1.3 + 2.6*b[2];
+    x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0]+(i?0:.01),b[1]); x.stroke();
+  }
+  function stroke(x, s){
+    if (s.t !== 'h') { for (let i = 0; i < s.p.length; i++) line(x, s, i); return; }
+    x.lineCap = x.lineJoin = 'round'; x.strokeStyle = COL.h; x.lineWidth = 18; x.beginPath(); s.p.forEach((p,i) => i ? x.lineTo(p[0],p[1]) : x.moveTo(p[0],p[1])); x.stroke();
+  }
+  function draw(h){
+    if (!h._c) return; const x = h._c.getContext('2d'); x.clearRect(0,0,h._c._w,h._c._h); let need = 0;
+    h._s.forEach(s => { const k = scale(h, s); x.save(); x.scale(k,k); stroke(x, s); x.restore(); s.p.forEach(p => { if (p[1]*k > need) need = p[1]*k; }); });
+    if (h.classList.contains('pad')) h.style.setProperty('--need', need ? Math.ceil(need+6)+'px' : '0px');
+  }
+  // 세로↔가로로 줄어든 연습장에 이어 쓸 때도 좌표가 맞도록 지금 폭 기준으로 저장
+  function at(e){ return [e.clientX-cur.r.left, Math.min(e.clientY-cur.r.top, cur.r.height-8), e.pressure || .4]; }
+  function segd(p, a, b){ const dx=b[0]-a[0], dy=b[1]-a[1], l=dx*dx+dy*dy; const t = l ? Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)) : 0; return Math.hypot(p[0]-a[0]-t*dx, p[1]-a[1]-t*dy); }
+  function erase(p){
+    const h = cur.h; const left = h._s.filter(s => { const k = scale(h,s), q = [p[0]/k,p[1]/k], R = s.t === 'h' ? 14 : 10; return !s.p.some((b,i) => segd(q, s.p[Math.max(i-1,0)], b) < R); });
+    if (left.length !== h._s.length) { if (!cur.snapped) { snap([h]); cur.snapped = true; } h._s = left; draw(h); }
+  }
+
+  // 펜 입력
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'pen') return;
+    pen = 'native'; lastPen = Date.now();
+    const h = wide.matches && e.target.closest && e.target.closest(HOST);
+    if (!h || !app.contains(h) || e.target.closest('input.t:not(:disabled),textarea:not(:disabled)')) return; // 답 칸은 S펜 글자 변환·키보드가 그대로 되게 둠
+    pen = 'ink'; e.preventDefault(); host(h);
+    if (document.activeElement && document.activeElement.matches('input,textarea')) document.activeElement.blur();
+    const er = P.tool === 'e' || e.button === 5 || (e.buttons & 34) !== 0; // 펜 옆 단추를 누르고 있으면 지우개
+    cur = {id:e.pointerId, h, r:h._c.getBoundingClientRect(), er, x:e.clientX, y:e.clientY, far:0, tap:e.target.closest('button,label,a')};
+    cur.last = at(e); if (!er) cur.s = {t:P.tool, w:h.clientWidth, p:[at(e)]};
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!cur || e.pointerId !== cur.id) return; lastPen = Date.now();
+    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    (list.length ? list : [e]).forEach(v => {
+      const p = at(v); cur.far = Math.max(cur.far, Math.hypot(v.clientX-cur.x, v.clientY-cur.y));
+      if (cur.er) { if (cur.far >= 8 || !cur.tap) { const o = cur.last || p, n = Math.max(1, Math.ceil(Math.hypot(p[0]-o[0], p[1]-o[1])/8)); for (let i = 1; i <= n; i++) erase([o[0]+(p[0]-o[0])*i/n, o[1]+(p[1]-o[1])*i/n]); } cur.last = p; return; }
+      cur.s.p.push(p); if (cur.s.t !== 'h') line(cur.h._c.getContext('2d'), cur.s, cur.s.p.length-1);
+    });
+    if (cur.s && cur.s.t === 'h') { draw(cur.h); stroke(cur.h._c.getContext('2d'), cur.s); }
+  }, true);
+  function end(e){
+    if (e.pointerType === 'pen') { pen = null; lastPen = Date.now(); }
+    if (!cur || e.pointerId !== cur.id) return;
+    const c = cur; lastInk = Date.now();
+    // 단추·보기를 콕 찍으면 누르기
+    if (e.type === 'pointerup' && c.tap && c.far < 8) { cur = null; draw(c.h); if (!c.tap.disabled) { synth = true; try { c.tap.click(); } finally { synth = false; } } return; }
+    if (c.er) { if (c.far < 8) erase(at(e)); } else { snap([c.h]); c.h._s = c.h._s.concat([c.s]); draw(c.h); }
+    cur = null;
+  }
+  document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true);
+  // 펜으로 쓰는 동안 화면이 밀리지 않게, 쓴 직후 닿은 손바닥은 무시
+  document.addEventListener('touchstart', e => { if (pen === 'ink' || (pen === null && Date.now()-lastInk < 350 && !bar.contains(e.target))) { if (e.cancelable) e.preventDefault(); } }, {capture:true, passive:false});
+  document.addEventListener('touchmove', e => { if (pen === 'ink' && e.cancelable) e.preventDefault(); }, {capture:true, passive:false});
+  document.addEventListener('click', e => { if (!synth && e.isTrusted && Date.now()-lastInk < 350 && !bar.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', e => { if (pen === 'ink' || Date.now()-lastInk < 600) e.preventDefault(); }, true);
+})();
+// 이미 세로로 설치된 앱도 돌아가게 시도(안 되는 기기는 그냥 넘어감)
+try { if (matchMedia('(display-mode: standalone)').matches && screen.orientation && screen.orientation.lock) screen.orientation.lock('any').catch(()=>{}); } catch(e) {}
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
 </body>
