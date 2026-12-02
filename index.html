@@ -89,6 +89,7 @@ input.t,textarea{width:100%;font-size:17px;padding:8px 10px;border:2px solid #cc
 .dch.swshape{grid-template-columns:repeat(5,1fr)}.dch.swshape .dbtn{display:flex;flex-direction:column;align-items:center;padding:6px}.dch.swshape svg{width:100%!important;height:auto!important;max-width:110px}
 @media (max-width:700px){.dch.swshape{grid-template-columns:repeat(3,1fr)}}
 .tri3{display:flex;gap:6px;justify-content:center}.tri3 svg{width:32%!important;max-width:200px}
+.dbtn.pick{border-color:var(--acc);background:#f3f0ff}
 .dch.two3{grid-template-columns:1fr 1fr 1fr}
 @media (orientation:landscape) and (min-width:900px){
  .wrap{max-width:1100px}
@@ -905,7 +906,188 @@ const SW = [
      return {t:'in', q:'그림에서 찾을 수 있는 크고 작은 마름모는 <u>모두</u> 몇 개인가요?', fig:rhGrid(m,n), a:[String(c.t)], suf:'개', num:true,
        exp: c.parts.map(([k,cn])=>`${k*k}칸짜리 ${cn}개`).join(' + ') + ` = <b>${c.t}</b>개`}; } },
 ];
-const SW_UNITS = [{sid:'math', unit:4, name:'수학 4단원 사각형'}];
+// ---------- 3단원 소수의 덧셈과 뺄셈 틀린 문제
+const D2 = n => fx(n, 2), D3 = n => fx(n, 3);           // 정수(1/100, 1/1000 단위) → 소수 글자
+const L = (n, u) => D2(n) + (u||'');
+function nm3(){ const a = shuffle(['민서','지우','도윤','하린','서준','예린','시우','현우','유나','태오']); return a.slice(0,3); }
+function numMC(q, ans, wrongs, exp, fig, extra){ const seen = new Set([ans]); const ch = [ans]; wrongs.forEach(w => { if (!seen.has(w) && ch.length < 5){ seen.add(w); ch.push(w); } });
+  return Object.assign({t:'mc', q, ch, a:0, exp, fig}, extra||{}); }
+function tape(rows, unit){ // 막대 그림: rows [{name, v, col, lab}]
+  const mx = Math.max(...rows.map(r=>r.v)); const W = 330, L0 = 56, sc = (W-L0-10)/mx; let g = '';
+  rows.forEach((r,i) => { const y = 10 + i*40; g += `<text x="${L0-8}" y="${y+20}" font-size="15" text-anchor="end">${r.name}</text><rect x="${L0}" y="${y+4}" width="${Math.max(6,r.v*sc)}" height="24" rx="4" fill="${r.col}" fill-opacity=".35" stroke="${r.col}" stroke-width="2"/><text x="${L0+6}" y="${y+21}" font-size="14" font-weight="bold">${r.lab}</text>`; });
+  return svgWrap(W, rows.length*40+16, g, 420);
+}
+function colAdd(a, b, op){ // 세로셈 그림 (소수점 맞추기)
+  const sa = a.includes('.') ? a : a+'.', sb = b.includes('.') ? b : b+'.';
+  const da = sa.split('.')[1].length, db = sb.split('.')[1].length, dp = Math.max(da, db);
+  const pa = sa + '0'.repeat(dp-da), pb = sb + '0'.repeat(dp-db);
+  const w = Math.max(pa.length, pb.length) + 1;
+  const row = (s, add, mark) => `<div style="white-space:pre">${(add||' ') + s.padStart(w-1,' ').split('').map((c,i)=> mark && i >= s.length - (dp - (mark==='a'?da:db)) + (w-1-s.length) ? `<span style="color:#e03131">${c}</span>` : c).join('')}</div>`;
+  return `<div style="display:inline-block;font-family:monospace;font-size:26px;line-height:1.25;text-align:right;background:#fff;padding:6px 14px;border-radius:10px;border:1.5px solid #ccc">${row(pa,' ', da<dp?'a':'')}${row(pb, op||'+', db<dp?'b':'')}<div style="border-top:2px solid #222"></div></div>`;
+}
+SW.push(
+ { id:'m3-3', sid:'math', unit:3, no:3, cid:'math-3-1', title:'자리 숫자 바꾼 수 설명하기',
+   mine:'④', right:'②',
+   why:'4.072에서 <b>소수 첫째 자리 숫자는 0</b>, <b>소수 셋째 자리 숫자는 2</b>예요. 두 숫자를 바꾸면 4.<b>2</b>7<b>0</b> = <b>4.27</b>. 4.27은 0.01이 <b>427개</b>인 수 → ②번! (④ 0.01이 472개는 4.72예요)',
+   concept:{ title:'자리 숫자 찾기와 “0.01이 몇 개”', fig:()=>`<div style="font-size:30px;font-family:monospace;letter-spacing:6px">4 . <span style="color:#1971c2">0</span> 7 <span style="color:#e03131">2</span></div><div class="small">일의 자리 · <span style="color:#1971c2">첫째</span> · 둘째 · <span style="color:#e03131">셋째</span></div>`, points:[
+     '소수점 바로 뒤가 <b>첫째</b> 자리, 그다음 <b>둘째</b>, <b>셋째</b> 자리예요. 숫자 0도 자리를 차지해요!',
+     '숫자를 바꾼 다음 <b>새 수를 먼저 써 놓고</b> 보기를 하나씩 계산해 비교해요.',
+     '0.01이 427개 = 4.27 &nbsp;/&nbsp; 0.001이 427개 = 0.427 &nbsp;/&nbsp; 0.001이 4270개 = 4.27',
+     '소수 끝의 0은 생략해도 같은 수: 4.270 = 4.27' ]},
+   orig:{ t:'mc', q:'소수 4.072에서 소수 첫째 자리 숫자와 소수 셋째 자리 숫자를 서로 바꾸었습니다. 바뀐 수를 <u>바르게</u> 설명한 것은 어느 것인가요?',
+     ch:['0.001이 427개인 수','0.01이 427개인 수','0.001이 4072개인 수','0.01이 472개인 수','0.001이 4702개인 수'], a:1, keep:true, exp:'바뀐 수 4.270 = 4.27 = 0.01이 427개인 수' },
+   gen(){ const P = ['일의 자리','소수 첫째 자리','소수 둘째 자리','소수 셋째 자리'];
+     let d; do { d = [R(1,9), rnd(10), R(1,9), R(0,9)]; } while (new Set(d).size < 4);
+     const [i, j] = pickOne([[1,3],[1,2],[2,3],[0,3],[0,1]]); const e = d.slice(); [e[i], e[j]] = [e[j], e[i]];
+     const N = d[0]*1000+d[1]*100+d[2]*10+d[3], M2 = e[0]*1000+e[1]*100+e[2]*10+e[3];
+     if (e[0] === 0) return this.gen();
+     const s = D3(N), r = D3(M2);
+     if (Math.random() < .35) return numMC(`소수 ${fx(N,3).padEnd(5,'0')}에서 ${P[i]} 숫자와 ${P[j]} 숫자를 서로 바꾼 수는?`, r, [D3(N), D3(e[0]*1000+e[1]*10+e[2]*100+e[3]), D3(d[0]*1000+d[3]*100+d[2]*10+d[1]), D3(M2+1)].filter(x=>x!==r), `${P[i]} ${d[i]}, ${P[j]} ${d[j]}를 바꾸면 → <b>${r}</b>`);
+     const opt = (unit, k) => ({txt:`${unit}이 ${k}개인 수`, v: unit==='0.01' ? k*10 : k});
+     const good = M2 % 10 === 0 && Math.random() < .6 ? opt('0.01', M2/10) : opt('0.001', M2);
+     const cand = [opt('0.001', M2/10|0), opt('0.01', M2), opt('0.001', N), opt('0.01', Math.round(N/10)), opt('0.001', M2+ (M2%10?9:1)), opt('0.01', (e[0]*100+e[2]*10+e[1]))].filter(o => o.v !== M2 && o.txt !== good.txt);
+     const ws = shuffle(cand).slice(0,4).map(o=>o.txt);
+     return numMC(`소수 ${s.padEnd(5,'0')}에서 ${P[i]} 숫자와 ${P[j]} 숫자를 서로 바꾸었습니다. 바뀐 수를 <u>바르게</u> 설명한 것은?`, good.txt, ws, `바뀐 수: <b>${r}</b> → ${good.txt.replace('인 수','')}인 수예요.`);
+   } },
+ { id:'m3-10', sid:'math', unit:3, no:10, cid:'math-3-4', title:'계산 결과가 가장 큰 것',
+   mine:'③', right:'①',
+   why:'①을 3.89 + 0.9 = 3.98로 계산했어요. 0.9를 <b>0.09처럼 끝자리에</b> 맞췄기 때문이에요. <b>소수점끼리 맞추면</b> 3.89 + 0.90 = <b>4.79</b> → 가장 커요!',
+   concept:{ title:'소수의 덧셈은 소수점을 맞춰서', fig:()=>colAdd('3.89','0.9'), points:[
+     '세로셈은 <b>끝자리가 아니라 소수점</b>을 맞춰 써요.',
+     '자릿수가 다르면 빈자리에 <b>0을 붙여</b> 생각해요: 0.9 = 0.90',
+     '받아올림한 1을 꼭 위에 작게 써 두기!',
+     '계산이 끝나면 어림해서 확인: 3.89 + 0.9는 약 3.9 + 0.9 = 4.8 근처여야 해요.' ]},
+   orig:{ t:'mc', q:'계산 결과가 가장 큰 것은 어느 것인가요?', ch:['3.89 + 0.9','3.9 + 0.78','2.95 + 1.79','4.05 + 0.69','3.68 + 1.07'], a:0, keep:true,
+     exp:'① 4.79 ② 4.68 ③ 4.74 ④ 4.74 ⑤ 4.75 → 가장 큰 것은 ①' },
+   gen(){ const big = Math.random() < .7;
+     for (let t=0;t<200;t++){
+       const base = R(420, 760); const xs = [];
+       for (let k=0;k<5;k++){ const tot = base + R(-14, 14); const one = Math.random() < .45; let a, b;
+         if (one){ const a1 = R(10, Math.floor(tot/10)-1)*10; a = a1; b = tot - a1; if (Math.random()<.5) [a,b]=[b,a]; } else { a = R(100, tot-30); b = tot - a; }
+         if (a <= 0 || b <= 0) { k--; continue; } xs.push([a,b,a+b]); }
+       const vals = xs.map(x=>x[2]); const target = big ? Math.max(...vals) : Math.min(...vals);
+       if (vals.filter(v=>v===target).length !== 1 || new Set(xs.map(x=>x[0]+'+'+x[1])).size < 5) continue;
+       if (!xs.some(x => (x[0]%10===0) !== (x[1]%10===0))) continue;
+       const ch = xs.map(x=>`${D2(x[0])} + ${D2(x[1])}`); const a = vals.indexOf(target);
+       return {t:'mc', q:`계산 결과가 가장 ${big?'큰':'작은'} 것은 어느 것인가요?`, ch, a, keep:true, exp: xs.map((x,i)=>`${CIRC[i]} ${D2(x[2])}`).join(' &nbsp;') + ` → <b>${CIRC[a]}</b> (소수점 맞춰 계산!)`};
+     } return this.gen(); } },
+ { id:'m3-18', sid:'math', unit:3, no:18, cid:'math-3-6', title:'물을 옮긴 뒤 양 비교',
+   mine:'③', right:'⑤',
+   why:'옮기면 <b>㉮는 줄고 ㉯는 늘어나요</b>. ㉮: 2.35 − 0.4 = <b>1.95</b>L, ㉯: 1.8 + 0.4 = <b>2.2</b>L → ㉯가 2.2 − 1.95 = <b>0.25L 더 많아요</b>(⑤).',
+   concept:{ title:'옮기기 문제: 한쪽은 빼고, 한쪽은 더하기', fig:()=>tape([{name:'㉮',v:195,col:'#1971c2',lab:'2.35 − 0.4 = 1.95'},{name:'㉯',v:220,col:'#e8590c',lab:'1.8 + 0.4 = 2.2'}]), points:[
+     '옮긴 쪽은 <b>− 옮긴 양</b>, 받은 쪽은 <b>+ 옮긴 양</b>',
+     '두 물통의 양을 <b>각각 새로 구한 다음</b> 큰 수에서 작은 수를 빼서 비교해요.',
+     '2.35와 1.8을 계산할 때도 소수점 맞추기: 1.8 = 1.80' ]},
+   orig:{ t:'mc', q:'물통 ㉮에는 2.35L, ㉯에는 1.8L의 물이 있습니다. ㉮의 물 0.4L를 ㉯에 옮겼습니다. 옮긴 뒤 물의 양에 대한 설명으로 옳은 것은 어느 것인가요?',
+     ch:['㉮에 0.55L 더 많습니다.','㉯에 0.15L 더 많습니다.','두 물통의 물의 양이 같습니다.','㉮에 0.25L 더 많습니다.','㉯에 0.25L 더 많습니다.'], a:4, keep:true, exp:'㉮ 1.95L, ㉯ 2.2L → ㉯에 0.25L 더 많아요.' },
+   gen(){ let A, B, m, from; for (let t=0;t<100;t++){ A = R(150, 380); B = R(100, 300); m = R(1,9)*(Math.random()<.5?10:5); from = rnd(2);
+       const a2 = from ? A + m : A - m, b2 = from ? B - m : B + m; if (a2 > 0 && b2 > 0 && a2 !== b2 && Math.abs(a2-b2) !== Math.abs(A-B)) break; }
+     const a2 = from ? A + m : A - m, b2 = from ? B - m : B + m; const [F, T] = from ? ['㉯','㉮'] : ['㉮','㉯'];
+     const s = (who, v) => `${who}에 ${D2(v)}L 더 많습니다.`; const big = a2 > b2 ? '㉮' : '㉯', sm = big==='㉮'?'㉯':'㉮', df = Math.abs(a2-b2);
+     const ans = s(big, df); const ws = [s(sm, df), s(big, Math.abs(A-B) || df+m), s(sm, Math.abs(A-B)+ (Math.abs(A-B)?0:5)), '두 물통의 물의 양이 같습니다.', s(big, df+m)];
+     return numMC(`물통 ㉮에는 ${D2(A)}L, ㉯에는 ${D2(B)}L의 물이 있습니다. ${F}의 물 ${D2(m)}L를 ${T}에 옮겼습니다. 옮긴 뒤 설명으로 옳은 것은?`, ans, ws,
+       `㉮: ${D2(A)} ${from?'+':'−'} ${D2(m)} = ${D2(a2)}L, ㉯: ${D2(B)} ${from?'−':'+'} ${D2(m)} = ${D2(b2)}L → <b>${ans}</b>`); } },
+ { id:'m3-19', sid:'math', unit:3, no:19, cid:'math-3-6', title:'세 사람 기록 비교',
+   mine:'②', right:'④',
+   why:'지우는 민서보다 0.35m <b>길어요</b> → 4.08 <b>+</b> 0.35 = 4.43m. (4.08 − 0.35로 빼면 안 돼요!) 도윤은 지우보다 0.6m 짧아서 4.43 − 0.6 = 3.83m. 민서와 비교: 4.08 − 3.83 = <b>0.25m</b> 짧아요(④).',
+   concept:{ title:'“~보다 길다/짧다”는 한 사람씩 차례로', fig:()=>tape([{name:'민서',v:408,col:'#1971c2',lab:'4.08m'},{name:'지우',v:443,col:'#2f9e44',lab:'4.08 + 0.35 = 4.43m'},{name:'도윤',v:383,col:'#e8590c',lab:'4.43 − 0.6 = 3.83m'}]), points:[
+     '“A보다 <b>길다(많다·무겁다)</b>” → A에 <b>더하기</b>, “A보다 <b>짧다(적다·가볍다)</b>” → A에서 <b>빼기</b>',
+     '문장에 나온 순서대로 <b>한 사람씩</b> 기록을 구해 막대로 그려 봐요.',
+     '마지막에 묻는 두 사람만 비교: 큰 수 − 작은 수' ]},
+   orig:{ t:'mc', q:'민서의 기록은 4.08m입니다. 지우의 기록은 민서보다 0.35m 길고, 도윤의 기록은 지우보다 0.6m 짧습니다. 도윤의 기록은 민서의 기록보다 얼마나 짧나요?',
+     ch:['0.95m','0.35m','0.6m','0.25m','0.15m'], a:3, keep:true, exp:'지우 4.43m, 도윤 3.83m → 4.08 − 3.83 = 0.25m' },
+   gen(){ const [a,b,c] = nm3(); const A = R(250, 520); let x = R(1,9)*5, y; do { y = R(2,19)*5; } while (y === x);
+     const B = A + x, C = B - y; const shorter = C < A; const d = Math.abs(A - C);
+     const ans = L(d,'m'); const ws = [L(x,'m'), L(y,'m'), L(x+y,'m'), L(d+10,'m')];
+     return numMC(`${a}의 기록은 ${D2(A)}m입니다. ${b}의 기록은 ${a}보다 ${D2(x)}m 길고, ${c}의 기록은 ${b}보다 ${D2(y)}m 짧습니다. ${c}의 기록은 ${a}의 기록보다 얼마나 ${shorter?'짧나요':'긴가요'}?`, ans, ws,
+       `${b}: ${D2(A)} + ${D2(x)} = ${D2(B)}m, ${c}: ${D2(B)} − ${D2(y)} = ${D2(C)}m → ${shorter?`${D2(A)} − ${D2(C)}`:`${D2(C)} − ${D2(A)}`} = <b>${ans}</b>`); } },
+ { id:'m3-20', sid:'math', unit:3, no:20, cid:'math-3-6', title:'어떤 수 구하기',
+   mine:null, right:'3.17',
+   why:'오른쪽부터 계산해요: 7.3 − 1.65 = <b>5.65</b>. 어떤 수 + 2.48 = 5.65이니까 어떤 수 = 5.65 − 2.48 = <b>3.17</b>',
+   concept:{ title:'어떤 수는 □로 놓고 식 세우기', fig:()=>`<div style="font-size:24px;line-height:1.8">□ + 2.48 = 7.3 − 1.65<br>□ + 2.48 = 5.65<br>□ = 5.65 − 2.48 = <b style="color:#e03131">3.17</b></div>`, points:[
+     '“어떤 수”를 <b>□</b>로 놓고 문장을 그대로 식으로 써요.',
+     '먼저 계산할 수 있는 쪽(7.3 − 1.65)을 계산해요.',
+     '□ + 2.48 = 5.65 → <b>덧셈의 반대는 뺄셈</b>: □ = 5.65 − 2.48',
+     '7.3 − 1.65처럼 자릿수가 다르면 7.30으로 생각하고 계산해요.' ]},
+   orig:{ t:'in', q:'어떤 수에 2.48을 더한 값과 7.3에서 1.65를 뺀 값이 같습니다. 어떤 수를 구하세요.', a:['3.17'], num:true, exp:'7.3 − 1.65 = 5.65, 5.65 − 2.48 = 3.17' },
+   gen(){ const k = rnd(3); const X = R(105, 480), p = R(105, 390);
+     if (k === 0){ const r = R(105, 290); const q = X + p + r; return {t:'in', q:`어떤 수에 ${D2(p)}을(를) 더한 값과 ${D2(q)}에서 ${D2(r)}을(를) 뺀 값이 같습니다. 어떤 수를 구하세요.`, a:[D2(X)], num:true, exp:`${D2(q)} − ${D2(r)} = ${D2(q-r)}, □ = ${D2(q-r)} − ${D2(p)} = <b>${D2(X)}</b>`}; }
+     if (k === 1){ const r = R(105, 290); const s = X - p; if (s <= r) return this.gen(); const q = s - r; return {t:'in', q:`어떤 수에서 ${D2(p)}을(를) 뺀 값은 ${D2(q)}와(과) ${D2(r)}의 합과 같습니다. 어떤 수를 구하세요.`, a:[D2(X)], num:true, exp:`${D2(q)} + ${D2(r)} = ${D2(q+r)}, □ = ${D2(q+r)} + ${D2(p)} = <b>${D2(X)}</b>`}; }
+     const W = X + p; const wrong = X - p; if (wrong <= 0) return this.gen();
+     return {t:'in', q:`어떤 수에 ${D2(p)}을(를) 더해야 할 것을 잘못하여 뺐더니 ${D2(wrong)}이(가) 되었습니다. 어떤 수는 얼마인가요?`, a:[D2(X)], num:true, exp:`□ − ${D2(p)} = ${D2(wrong)} → □ = ${D2(wrong)} + ${D2(p)} = <b>${D2(X)}</b>`}; } },
+ { id:'m3-21', sid:'math', unit:3, no:21, cid:'math-3-4', title:'□ 안의 숫자 (덧셈)',
+   mine:null, right:'6',
+   why:'3.□8 = 6.15 − 2.47 = <b>3.68</b>이니까 □ = <b>6</b>. 덧셈식의 모르는 수는 <b>뺄셈으로</b> 구해요.',
+   concept:{ title:'□가 있는 식은 반대 계산으로', fig:()=>`<div style="font-size:24px;line-height:1.8">3.□8 + 2.47 = 6.15<br>3.□8 = 6.15 − 2.47 = 3.<b style="color:#e03131">6</b>8</div>`, points:[
+     '<b>덧셈</b>식의 모르는 수 → 합에서 다른 수를 <b>빼기</b>',
+     '<b>뺄셈</b>식에서 빼는 수가 모르는 수 → 처음 수 − 결과',
+     '구한 뒤 □에 넣어 <b>다시 계산해 확인</b>해요.' ]},
+   orig:{ t:'in', q:'다음 식에서 □에 들어갈 한 자리 숫자를 쓰세요.', box:'<span style="font-size:26px">3.□8 + 2.47 = 6.15</span>', a:['6'], num:true, exp:'6.15 − 2.47 = 3.68 → □ = 6' },
+   gen(){ return swBoxGen(); } },
+ { id:'m3-22', sid:'math', unit:3, no:22, cid:'math-3-5', title:'□ 안의 숫자 (뺄셈)',
+   mine:null, right:'4',
+   why:'8.2 − □.65 = 3.55 → □.65 = 8.2 − 3.55 = <b>4.65</b> → □ = <b>4</b>',
+   concept:{ title:'빼는 수를 모를 때', fig:()=>`<div style="font-size:24px;line-height:1.8">8.2 − □.65 = 3.55<br>□.65 = 8.2 − 3.55 = <b style="color:#e03131">4</b>.65</div>`, points:[
+     '빼는 수 = <b>처음 수 − 결과</b> (8.2 − 3.55)',
+     '처음 수(빼지는 수)를 모르면 = 결과 + 빼는 수',
+     '8.2 − 3.55는 8.20 − 3.55로 놓고 받아내림 조심!' ]},
+   orig:{ t:'in', q:'다음 식에서 □에 들어갈 한 자리 숫자를 쓰세요.', box:'<span style="font-size:26px">8.2 − □.65 = 3.55</span>', a:['4'], num:true, exp:'8.2 − 3.55 = 4.65 → □ = 4' },
+   gen(){ return swBoxGen(); } },
+ { id:'m3-23', sid:'math', unit:3, no:23, cid:'math-3-6', title:'상자·공·인형 무게',
+   mine:'⑤', right:'①',
+   why:'공의 무게 = 2.46 − 0.38 = <b>2.08</b>kg (상자가 0.38kg이에요). 인형은 공보다 0.65kg <b>가벼우니까 빼기</b>: 2.08 − 0.65 = <b>1.43</b>kg(①). 더하면 안 돼요!',
+   concept:{ title:'“함께 잰 무게”에서 하나 빼기', fig:()=>tape([{name:'상자+공',v:246,col:'#868e96',lab:'2.46kg'},{name:'공',v:208,col:'#1971c2',lab:'2.46 − 0.38 = 2.08kg'},{name:'인형',v:143,col:'#e8590c',lab:'2.08 − 0.65 = 1.43kg'}]), points:[
+     '함께 잰 무게 − 하나의 무게 = <b>나머지 하나의 무게</b>',
+     '“~보다 <b>가볍다</b>” → <b>빼기</b>, “~보다 <b>무겁다</b>” → <b>더하기</b>',
+     '두 단계 문제는 한 단계씩 답을 적어 두고 넘어가요.' ]},
+   orig:{ t:'mc', q:'상자와 공을 함께 잰 무게는 2.46kg이고, 상자만의 무게는 0.38kg입니다. 공의 무게보다 0.65kg 더 가벼운 인형의 무게는 얼마인가요?',
+     ch:['1.43kg','1.81kg','2.08kg','2.73kg','3.49kg'], a:0, keep:true, exp:'공 2.46 − 0.38 = 2.08kg, 인형 2.08 − 0.65 = 1.43kg' },
+   gen(){ const [X, Y, Z] = pickOne([['상자','공','인형'],['가방','책','필통'],['바구니','사과','배'],['통','물','컵']]);
+     const x = R(15, 95), y = R(150, 380), T = x + y; const light = Math.random() < .65; const c = R(15, light ? Math.min(99, y-40) : 99); const z = light ? y - c : y + c;
+     const ans = L(z,'kg'); const ws = [L(y,'kg'), L(light ? y + c : y - c,'kg'), L(light ? T - c : T + c,'kg'), L(T + x,'kg')];
+     return numMC(`${X}와(과) ${Y}을(를) 함께 잰 무게는 ${D2(T)}kg이고, ${X}만의 무게는 ${D2(x)}kg입니다. ${Y}의 무게보다 ${D2(c)}kg 더 ${light?'가벼운':'무거운'} ${Z}의 무게는 얼마인가요?`, ans, ws,
+       `${Y}: ${D2(T)} − ${D2(x)} = ${D2(y)}kg, ${Z}: ${D2(y)} ${light?'−':'+'} ${D2(c)} = <b>${ans}</b>`); } },
+ { id:'m3-24', sid:'math', unit:3, no:24, cid:'math-3-5', title:'계산 결과가 같은 것 잇기',
+   mine:null, right:'2.85·2.05·2.55끼리',
+   why:'하나씩 계산하면 4.7 − 1.85 = <b>2.85</b>, 0.86 + 1.19 = <b>2.05</b>, 7.03 − 4.48 = <b>2.55</b> / 1.28 + 0.77 = <b>2.05</b>, 6.2 − 3.35 = <b>2.85</b>, 1.67 + 0.88 = <b>2.55</b>. 답이 같은 것끼리 이어요. 눈으로 대충 잇지 말고 <b>꼭 계산 결과를 옆에 적고</b> 이어요.',
+   concept:{ title:'잇기 문제는 “계산 → 답 적기 → 같은 답 찾기”', fig:()=>colAdd('4.7','1.85','−'), points:[
+     '4.7 − 1.85는 <b>4.70 − 1.85</b>로 생각해요 (빈자리 0).',
+     '받아내림: 0에서 5를 못 빼면 왼쪽에서 1을 빌려 와 10',
+     '모든 식의 답을 옆에 적어 둔 다음 같은 수끼리 이어요.' ]},
+   orig:{ t:'match', q:'계산 결과가 같은 것끼리 이어 보세요.', L:['4.7 − 1.85','0.86 + 1.19','7.03 − 4.48'], Rr:['1.28 + 0.77','6.2 − 3.35','1.67 + 0.88'], a:[1,0,2],
+     exp:'4.7 − 1.85 = 2.85 ↔ 6.2 − 3.35 / 0.86 + 1.19 = 2.05 ↔ 1.28 + 0.77 / 7.03 − 4.48 = 2.55 ↔ 1.67 + 0.88' },
+   gen(){ const rs = []; while (rs.length < 3){ const v = R(105, 640); if (rs.every(x => Math.abs(x-v) > 15)) rs.push(v); }
+     const ex = (r, kind) => { if (kind){ const b = Math.random()<.4 ? R(1,9)*10 + 5 : R(55, 390); const a = r + b; return `${D2(a)} − ${D2(b)}`; } const a = Math.random()<.4 ? R(1, Math.floor(r/10)-1)*10 : R(15, r-15); return `${D2(a)} + ${D2(r-a)}`; };
+     const Ls = rs.map(r => ex(r, rnd(2))); const Rs0 = rs.map((r,i) => { let e; do { e = ex(r, rnd(2)); } while (e === Ls[i]); return e; });
+     const perm = shuffle([0,1,2]); const Rr = perm.map(k => Rs0[k]); const a = [0,1,2].map(i => perm.indexOf(i));
+     return {t:'match', q:'계산 결과가 같은 것끼리 이어 보세요.', L:Ls, Rr, a, exp: rs.map((r,i)=>`${Ls[i]} = ${D2(r)} ↔ ${Rs0[i]}`).join('<br>')}; } },
+ { id:'m3-25', sid:'math', unit:3, no:25, cid:'math-3-6', title:'□와 △ 구하기 (두 식)',
+   mine:null, right:'□ 4, △ 8',
+   why:'두 식을 <b>더하면</b> △가 없어져요: (3.□ + 2.△) + (3.□ − 2.△) = 6.2 + 0.6 = 6.8 → 3.□가 두 번 = 6.8 → 3.□ = <b>3.4</b>. 그러면 2.△ = 6.2 − 3.4 = <b>2.8</b>. 답: □ = 4, △ = 8',
+   concept:{ title:'합과 차를 알 때 두 수 구하기', fig:()=>tape([{name:'큰 수',v:34,col:'#1971c2',lab:'3.4'},{name:'작은 수',v:28,col:'#e8590c',lab:'2.8 (차 0.6)'}]), points:[
+     '(합 + 차) ÷ 2 = <b>큰 수</b> → (6.2 + 0.6) ÷ 2 = 3.4',
+     '합 − 큰 수 = <b>작은 수</b> → 6.2 − 3.4 = 2.8',
+     '어려우면 □에 0~9를 하나씩 넣어 봐도 돼요(3.0, 3.1, … 3.4!).',
+     '구한 수를 두 식에 모두 넣어 확인: 3.4 + 2.8 = 6.2 ✔, 3.4 − 2.8 = 0.6 ✔' ]},
+   orig:{ t:'in2', q:'□와 △에는 각각 0부터 9까지의 한 자리 숫자가 들어갑니다. 두 식을 모두 만족하는 □와 △를 구하세요.', box:'<span style="font-size:24px">3.□ + 2.△ = 6.2<br>3.□ − 2.△ = 0.6</span>', f:[['□','4'],['△','8']], exp:'3.4 + 2.8 = 6.2, 3.4 − 2.8 = 0.6 → □ = 4, △ = 8' },
+   gen(){ for (let t=0;t<100;t++){ const a = R(2,7), b = R(1, a), p = rnd(10), q = rnd(10); const X = a*10+p, Y = b*10+q; if (X <= Y) continue;
+       return {t:'in2', q:'□와 △에는 각각 0부터 9까지의 한 자리 숫자가 들어갑니다. 두 식을 모두 만족하는 □와 △를 구하세요.', box:`<span style="font-size:24px">${a}.□ + ${b}.△ = ${fx(X+Y,1)}<br>${a}.□ − ${b}.△ = ${fx(X-Y,1)}</span>`, f:[['□',String(p)],['△',String(q)]],
+         exp:`(${fx(X+Y,1)} + ${fx(X-Y,1)}) ÷ 2 = ${fx(X,1)} → □ = ${p}, ${fx(X+Y,1)} − ${fx(X,1)} = ${fx(Y,1)} → △ = ${q}`}; } } },
+);
+function swBoxGen(){
+  const k = rnd(4);
+  if (k === 0){ const a = R(1,8), d = rnd(10), e = R(1,9), b = R(105, 690); const A = a*100 + d*10 + e, S = A + b;
+    return {t:'in', q:'□에 들어갈 한 자리 숫자를 쓰세요.', box:`<span style="font-size:26px">${a}.□${e} + ${D2(b)} = ${fx(S,2)}</span>`, a:[String(d)], num:true, exp:`${fx(S,2)} − ${D2(b)} = ${a}.${d}${e} → □ = <b>${d}</b>`}; }
+  if (k === 1){ const d = R(1,8), f = R(1,9)*10 + R(1,9); const B = d*100 + f; const r = R(105, 600); const A = B + r; if (A % 10 && Math.random()<.5) return swBoxGen();
+    return {t:'in', q:'□에 들어갈 한 자리 숫자를 쓰세요.', box:`<span style="font-size:26px">${D2(A)} − □.${String(f).padStart(2,'0')} = ${D2(r)}</span>`, a:[String(d)], num:true, exp:`빼는 수 = ${D2(A)} − ${D2(r)} = ${D2(B)} → □ = <b>${d}</b>`}; }
+  if (k === 2){ const a = R(3,9), d = rnd(10), e = R(1,9); const A = a*100 + d*10 + e; const b = R(105, A-50); const r = A - b;
+    return {t:'in', q:'□에 들어갈 한 자리 숫자를 쓰세요.', box:`<span style="font-size:26px">${a}.□${e} − ${D2(b)} = ${D2(r)}</span>`, a:[String(d)], num:true, exp:`처음 수 = ${D2(r)} + ${D2(b)} = ${D2(A)} → □ = <b>${d}</b>`}; }
+  const a = R(1,7), d = rnd(10), b = R(1,5), e = R(1,9); const A = a*100 + 50 + R(1,9), B = b*100 + e*10 + R(1,9); const S = A + B;
+  const As = D2(A), Bs = D2(B); const Bm = `${b}.□${String(B%10)}`;
+  return {t:'in', q:'□에 들어갈 한 자리 숫자를 쓰세요.', box:`<span style="font-size:26px">${As} + ${Bm} = ${D2(S)}</span>`, a:[String(e)], num:true, exp:`${D2(S)} − ${As} = ${Bs} → □ = <b>${e}</b>`};
+}
+
+const SW_UNITS = [{sid:'math', unit:3, name:'수학 3단원 소수의 덧셈과 뺄셈'},{sid:'math', unit:4, name:'수학 4단원 사각형'}];
 // 처음 한 번: 틀린 문제의 개념을 약점으로 넣어 '오늘의 공부'에도 나오게
 SW.forEach(p => { if (!S.swSeed[p.id]){ S.swSeed[p.id] = 1; const m = M(p.cid); m.w++; m.ex = (m.ex||0)+1; if (m.st !== 'weak'){ m.st = 'weak'; m.ok = 0; m.due = todayStr(); } } });
 save();
@@ -942,7 +1124,7 @@ function swOpen(id){
   <div class="small">수학 ${p.unit}단원 단원평가 ${p.no}번 · ${p.title}</div>
   <div class="card" style="min-height:0;border-color:#e8590c">
    <h2>🤔 왜 틀렸을까?</h2>
-   <div class="row" style="gap:12px;margin-bottom:8px"><span class="badge" style="background:#fff5f5;color:#e03131;font-size:16px">내가 쓴 답: ${p.mine}</span><span class="badge" style="background:#ebfbee;color:#2f9e44;font-size:16px">정답: ${p.right}</span></div>
+   <div class="row" style="gap:12px;margin-bottom:8px">${p.mine?`<span class="badge" style="background:#fff5f5;color:#e03131;font-size:16px">내가 쓴 답: ${p.mine}</span>`:''}<span class="badge" style="background:#ebfbee;color:#2f9e44;font-size:16px">정답: ${p.right}</span></div>
    <p style="margin:6px 0 0">${p.why}</p></div>
   <div class="card" style="min-height:0;margin-top:12px">
    <h2>📌 ${c.title}</h2><div class="fig">${c.fig()}</div><ul>${c.points.map(x=>`<li>${x}</li>`).join('')}</ul></div>
@@ -956,7 +1138,14 @@ function swShow(){
   const head = orig ? `<span class="again" style="background:#fff4e6">📄 시험지 ${p.no}번 — 똑같은 문제</span>` : `<span class="again" style="background:#e7f5ff;color:#1971c2">🔁 비슷한 문제 ${SWR.n+1} / ${SWR.max}</span>`;
   let body = `<div class="dq">${it.q}</div>`;
   if (it.box) body += `<div class="box" style="font-size:18px;line-height:1.9">${it.box}</div>`;
-  if (it.t === 'in'){
+  if (it.t === 'match'){
+    it.sel = it.sel || [null,null,null];
+    body += `<div class="small" style="margin:4px 0">왼쪽 식마다 계산 결과가 같은 오른쪽 식(ㄱ·ㄴ·ㄷ)을 눌러요.</div><div class="box" style="font-size:19px">${it.Rr.map((r,k)=>`<b>${'ㄱㄴㄷ'[k]}</b> ${r}`).join(' &nbsp;&nbsp; ')}</div>`
+      + it.L.map((l,i)=>`<div class="row" style="margin:6px 0;gap:6px"><span style="font-size:20px;min-width:140px;font-weight:bold">${l}</span>${it.Rr.map((r,k)=>`<button class="dbtn mt${i}" id="mt${i}-${k}" style="min-width:64px;text-align:center;padding:8px" onclick="swMatch(${i},${k})">${'ㄱㄴㄷ'[k]}</button>`).join('')}</div>`).join('')
+      + `<button class="btn p" style="font-size:19px" onclick="swCheck()">확인</button>`;
+  } else if (it.t === 'in2'){
+    body += `<div class="row" style="margin-top:6px">${it.f.map((f,i)=>`<b style="font-size:22px">${f[0]}</b><input class="t sw2" id="swin${i}" style="width:90px;font-size:22px" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')swCheck()">`).join('')}<button class="btn p" style="font-size:19px" onclick="swCheck()">확인</button></div>`;
+  } else if (it.t === 'in'){
     body += `<div class="row" style="margin-top:6px"><input class="t" id="swin" style="flex:1;font-size:22px;min-width:120px" ${it.num?'inputmode="numeric"':''} autocomplete="off" onkeydown="if(event.key==='Enter')swCheck()">${it.suf?`<b style="font-size:20px">${it.suf}</b>`:''}<button class="btn p" style="font-size:19px" onclick="swCheck()">확인</button></div>`;
   } else {
     if (!it.order) it.order = it.keep || orig ? it.ch.map((x,k)=>k) : shuffle(it.ch.map((x,k)=>k));
@@ -970,11 +1159,16 @@ function swShow(){
   window.scrollTo(0,0);
   const inp = document.getElementById('swin'); if (inp) setTimeout(()=>inp.focus(), 50);
 }
+function swMatch(i,k){ const it = SWR.it; if (it.done) return; it.sel[i] = k; document.querySelectorAll('.mt'+i).forEach(b=>b.classList.remove('pick')); document.getElementById(`mt${i}-${k}`).classList.add('pick'); }
 function swNorm(s, suf){ s = String(s).replace(/\s+/g,'').replace(/[.。]$/,''); if (suf && s.endsWith(suf)) s = s.slice(0, -suf.length); return s; }
 function swCheck(v){
   const it = SWR.it; if (it.done) return;
   let ok, shown;
-  if (it.t === 'in'){ const val = swNorm(document.getElementById('swin').value, it.suf); if (!val) return; ok = it.a.some(a => swNorm(a, it.suf) === val); shown = it.a[0] + (it.suf||''); }
+  if (it.t === 'match'){ if (it.sel.some(x=>x===null)) { document.getElementById('swfb').innerHTML = '<div class="fb no">세 줄 모두 골라 주세요.</div>'; return; }
+    ok = it.sel.every((k,i)=>k===it.a[i]); it.sel.forEach((k,i)=>{ document.getElementById(`mt${i}-${k}`).classList.add(k===it.a[i]?'right':'wrong'); document.getElementById(`mt${i}-${it.a[i]}`).classList.add('right'); });
+    shown = it.L.map((l,i)=>`${l} → ${'ㄱㄴㄷ'[it.a[i]]}`).join(', '); }
+  else if (it.t === 'in2'){ const vs = it.f.map((f,i)=>swNorm(document.getElementById('swin'+i).value)); if (vs.some(v=>!v)) return; ok = it.f.every((f,i)=>vs[i]===f[1]); shown = it.f.map(f=>f[0]+' = '+f[1]).join(', '); document.querySelectorAll('.sw2').forEach(x=>x.disabled=true); }
+  else if (it.t === 'in'){ const val = swNorm(document.getElementById('swin').value, it.suf); if (!val) return; ok = it.a.some(a => it.num && !isNaN(parseFloat(val)) && /^[0-9.]+$/.test(val) ? Math.abs(parseFloat(a) - parseFloat(val)) < 1e-9 : swNorm(a, it.suf) === val); shown = it.a[0] + (it.suf||''); }
   else { const as = Array.isArray(it.a) ? it.a : [it.a]; ok = as.includes(v); document.getElementById('sc'+v).classList.add(ok?'right':'wrong'); if (!ok) as.forEach(k => document.getElementById('sc'+k).classList.add('right')); shown = as.map(k=>CIRC[it.order.indexOf(k)]).join(', '); }
   it.done = true; document.querySelectorAll('.dbtn').forEach(b => b.disabled = true); const inp = document.getElementById('swin'); if (inp){ inp.disabled = true; inp.style.borderColor = ok ? 'var(--ok)' : 'var(--no)'; }
   const p = SWR.p; let fb;
@@ -1004,7 +1198,7 @@ function swEnd(){
   app.innerHTML = `<button class="back" onclick="swList()">← 문제 목록</button><div class="card center" style="min-height:0"><h2>${good?'🎉 '+p.no+'번 다 잡았어요!':'💪 조금만 더!'}</h2>
   <div class="score">${SWR.ok} / ${SWR.n}</div>
   <p>${good?'비슷한 문제도 잘 풀었어요. 이 개념은 <b>오늘의 공부</b>에서 며칠 뒤 한 번 더 확인해요.':'틀린 비슷한 문제가 있었어요. 개념을 한 번 더 보고 다시 도전해요.'}</p>
-  <div class="row" style="justify-content:center">${good?(next?`<button class="btn p" style="background:#e8590c" onclick="swOpen('${next.id}')">다음 틀린 문제 (${next.no}번) →</button>`:'<b>4단원 틀린 문제 모두 끝! 🏆</b>'):`<button class="btn p" onclick="swOpen('${p.id}')">다시 도전</button>`}<button class="btn" onclick="home()">처음으로</button></div></div>`;
+  <div class="row" style="justify-content:center">${good?(next?`<button class="btn p" style="background:#e8590c" onclick="swOpen('${next.id}')">다음 틀린 문제 (${next.no}번) →</button>`:'<b>단원평가 틀린 문제 모두 끝! 🏆</b>'):`<button class="btn p" onclick="swOpen('${p.id}')">다시 도전</button>`}<button class="btn" onclick="home()">처음으로</button></div></div>`;
   window.scrollTo(0,0);
 }
 let SWAC = null;
