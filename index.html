@@ -763,6 +763,20 @@ function rhomFig(x, showRight){
   return svgWrap(300+30, H, `<g transform="translate(15,0)">${g}</g>`, 380);
 }
 // 마름모 m×n 격자
+// 시험지 모양 마름모: ㄱ(왼쪽 위) ㄹ(오른쪽 위) ㄷ(오른쪽 아래) ㄴ(왼쪽 아래), ㄴ의 각 g°
+function rhomFig2(g, showRight){
+  const s = 170, t = g*Math.PI/180; const N = [40 + Math.max(0, -s*Math.cos(t)), 20 + s*Math.sin(t)];
+  const G = [N[0] + s*Math.cos(t), N[1] - s*Math.sin(t)], D = [N[0] + s, N[1]], Lr = [G[0] + s, G[1]];
+  const M = [(G[0]+D[0])/2, (G[1]+D[1])/2]; const W = Math.max(D[0], Lr[0]) + 40, H = N[1] + 34;
+  const P = p => p.map(v=>v.toFixed(1)).join(',');
+  let o = `<polygon points="${[G,N,D,Lr].map(P).join(' ')}" fill="#f8f6ff" stroke="#222" stroke-width="2.5"/><line x1="${G[0]}" y1="${G[1]}" x2="${D[0]}" y2="${D[1]}" stroke="#555" stroke-width="1.6"/><line x1="${N[0]}" y1="${N[1]}" x2="${Lr[0]}" y2="${Lr[1]}" stroke="#555" stroke-width="1.6"/>`;
+  if (showRight){ const u1 = [(D[0]-M[0]), (D[1]-M[1])], u2 = [(Lr[0]-M[0]), (Lr[1]-M[1])]; const n1 = Math.hypot(...u1), n2 = Math.hypot(...u2); const k = 11;
+    const a1 = [M[0]+u1[0]/n1*k, M[1]+u1[1]/n1*k], a2 = [M[0]+u2[0]/n2*k, M[1]+u2[1]/n2*k], a3 = [a1[0]+u2[0]/n2*k, a1[1]+u2[1]/n2*k];
+    o += `<polyline points="${P(a1)} ${P(a3)} ${P(a2)}" fill="none" stroke="#e03131" stroke-width="1.8"/>`; }
+  const r = 24; o += `<path d="M${N[0]+r} ${N[1]} A ${r} ${r} 0 0 0 ${(N[0]+r*Math.cos(t)).toFixed(1)} ${(N[1]-r*Math.sin(t)).toFixed(1)}" fill="none" stroke="#7048e8" stroke-width="1.8"/><text x="${N[0]+30}" y="${N[1]-7}" font-size="15" fill="#7048e8">${g}°</text>`;
+  o += `<text x="${G[0]-6}" y="${G[1]-6}" font-size="17" text-anchor="end">ㄱ</text><text x="${N[0]-8}" y="${N[1]+18}" font-size="17" text-anchor="end">ㄴ</text><text x="${D[0]+6}" y="${D[1]+18}" font-size="17">ㄷ</text><text x="${Lr[0]+6}" y="${Lr[1]-4}" font-size="17">ㄹ</text><text x="${M[0]-6}" y="${M[1]-12}" font-size="16" text-anchor="end">ㅁ</text>`;
+  return svgWrap(W, H, o, 420);
+}
 function rhGrid(m, n, hl){
   const ax = 40, ay = 24; const P = (i,j) => [16 + ax*(i+j), 16 + ay*(n) + ay*(i-j)];
   const W = 32 + ax*(m+n), H = 32 + ay*(m+n);
@@ -863,31 +877,29 @@ const SW = [
 
  { id:'m4-21', sid:'math', unit:4, no:21, cid:'math-4-5', title:'마름모 대화에서 틀린 사람',
    mine:'재준', right:'민호',
-   why:'재준이 말은 맞아요! 마름모의 두 대각선은 <b>수직</b>으로 만나서 ㅁ의 각이 90° → 삼각형 ㄴㄷㅁ은 <b>직각삼각형</b>. 틀린 건 민호예요. 마름모에서 <b>이웃한 두 각의 합은 180°</b>라서 각 ㄱㄹㄷ = 180° − 55° = <b>125°</b>예요 (145° 아님).',
-   concept:{ title:'마름모의 성질', fig:()=>rhomFig(55,true), points:[
+   why:'재준이 말은 맞아요! 마름모의 두 대각선은 <b>수직</b>으로 만나서 ㅁ의 각이 90° → 삼각형 ㄴㄷㅁ은 <b>직각삼각형</b>. 틀린 건 민호예요. 각 ㄱㄹㄷ은 125°인 각 ㄱㄴㄷ과 <b>마주 보는 각</b>이라서 크기가 같아요 → <b>125°</b> (145° 아님).',
+   concept:{ title:'마름모의 성질', fig:()=>rhomFig2(125,true), points:[
      '네 변의 길이가 <b>모두 같아요</b>. 마주 보는 두 쌍의 변이 <b>평행</b>해요.',
-     '<b>마주 보는 각</b>의 크기가 같아요. (ㄱ과 ㄷ, ㄴ과 ㄹ)',
-     '<b>이웃한 두 각의 합은 180°</b> → 한 각이 55°이면 이웃한 각은 125°',
+     '<b>마주 보는 각</b>의 크기가 같아요: 각 ㄱㄴㄷ = 각 ㄱㄹㄷ = <b>125°</b>',
+     '<b>이웃한 두 각의 합은 180°</b> → 각 ㄴㄱㄹ = 각 ㄴㄷㄹ = 180° − 125° = <b>55°</b>',
+     '네 각을 모두 더하면 360°: 125 + 125 + 55 + 55 = 360',
      '두 대각선은 <b>수직으로 만나고</b>(ㅁ의 네 각 모두 90°), 서로를 <b>똑같이 둘로</b> 나눠요. → ㅁ에서 생기는 삼각형 4개는 모두 <b>직각삼각형</b>',
      '대화 문제는 한 사람씩 <b>그림에 직접 표시하며</b> 맞는지 확인해요.' ]},
-   orig:{ t:'mc', q:'마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>틀리게</u> 말한 사람을 고르세요.', fig:rhomFig(55,false),
+   orig:{ t:'mc', q:'마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>틀리게</u> 말한 사람을 고르세요.', fig:rhomFig2(125,false),
      box:'윤주: 각 ㄹㅁㄷ의 크기와 각 ㄱㅁㄴ의 크기는 같아.<br>재준: 삼각형 ㄴㄷㅁ은 직각삼각형이야.<br>민호: 각 ㄱㄹㄷ의 크기는 145°야.',
-     ch:['윤주','재준','민호'], a:2, keep:true, exp:'각 ㄱㄹㄷ = 180° − 55° = 125°. 민호가 틀렸어요. 윤주(둘 다 90°)와 재준(대각선이 수직)은 맞아요.' },
+     ch:['윤주','재준','민호'], a:2, keep:true, exp:'각 ㄱㄹㄷ은 각 ㄱㄴㄷ(125°)과 마주 보는 각 → 125°. 민호가 틀렸어요. 윤주(둘 다 90°)와 재준(대각선이 수직)은 맞아요.' },
    gen(){
-     let x = R(40,80); if (x % 5) x = x - x % 5; if (x === 90) x = 70;
+     let g = R(21,30)*5; if (g === 90) g = 120; const s = 180 - g;
      const tri = pickOne(['ㄱㄴㅁ','ㄴㄷㅁ','ㄷㄹㅁ','ㄹㄱㅁ']);
-     const wrongBig = pickOne([180-x+10, 180-x+20, 180-x-10, x]);
-     const T = [`각 ㄹㅁㄷ의 크기와 각 ㄱㅁㄴ의 크기는 같아.`, `삼각형 ${tri}은 직각삼각형이야.`, `각 ㄱㄹㄷ의 크기는 ${180-x}°야.`, `각 ㄴㄷㄹ의 크기는 ${x}°야.`, `선분 ㄱㅁ과 선분 ㅁㄷ의 길이는 같아.`, `각 ㄱㅁㄹ의 크기는 90°야.`, `각 ㄱㄴㄷ의 크기는 ${180-x}°야.`];
-     const F = [`각 ㄱㄹㄷ의 크기는 ${wrongBig}°야.`, `삼각형 ${tri}은 둔각삼각형이야.`, `선분 ㄱㄷ과 선분 ㄴㄹ의 길이는 같아.`, `각 ㄴㄷㄹ의 크기는 ${180-x}°야.`, `각 ㄱㅁㄴ의 크기는 ${x}°야.`, `각 ㄱㄴㄷ의 크기는 ${x}°야.`];
-     const FX = {[F[0]]:`각 ㄱㄹㄷ은 ㄱ과 이웃한 각 → 180° − ${x}° = ${180-x}°`, [F[1]]:'대각선이 수직으로 만나서 ㅁ의 각이 90° → 직각삼각형', [F[2]]:'마름모의 두 대각선은 길이가 같지 않아요(같으면 정사각형)', [F[3]]:`각 ㄴㄷㄹ은 ㄱ과 마주 보는 각 → ${x}°`, [F[4]]:'대각선은 수직으로 만나요 → 90°', [F[5]]:`각 ㄱㄴㄷ은 ㄱ과 이웃한 각 → 180° − ${x}° = ${180-x}°`};
+     const wrongG = pickOne([s, g+20, g-20, g+10]);
+     const T = [`각 ㄹㅁㄷ의 크기와 각 ㄱㅁㄴ의 크기는 같아.`, `삼각형 ${tri}은 직각삼각형이야.`, `각 ㄱㄹㄷ의 크기는 ${g}°야.`, `각 ㄴㄷㄹ의 크기는 ${s}°야.`, `선분 ㄱㅁ과 선분 ㅁㄷ의 길이는 같아.`, `각 ㄱㅁㄹ의 크기는 90°야.`, `각 ㄴㄱㄹ의 크기는 ${s}°야.`];
+     const F = [`각 ㄱㄹㄷ의 크기는 ${wrongG}°야.`, `삼각형 ${tri}은 둔각삼각형이야.`, `선분 ㄱㄷ과 선분 ㄴㄹ의 길이는 같아.`, `각 ㄴㄷㄹ의 크기는 ${g}°야.`, `각 ㄱㅁㄴ의 크기는 ${s}°야.`, `각 ㄴㄱㄹ의 크기는 ${g}°야.`];
+     const FX = {[F[0]]:`각 ㄱㄹㄷ은 각 ㄱㄴㄷ과 마주 보는 각 → ${g}°`, [F[1]]:'대각선이 수직으로 만나서 ㅁ의 각이 90° → 직각삼각형', [F[2]]:'마름모의 두 대각선은 길이가 같지 않아요(같으면 정사각형)', [F[3]]:`각 ㄴㄷㄹ은 ㄴ과 이웃한 각 → 180° − ${g}° = ${s}°`, [F[4]]:'대각선은 수직으로 만나요 → 90°', [F[5]]:`각 ㄴㄱㄹ은 ㄴ과 이웃한 각 → 180° − ${g}° = ${s}°`};
      const names = []; while (names.length < 3){ const k = nm(); if (!names.includes(k)) names.push(k); }
-     const askWrong = Math.random() < .7;
-     let st;
-     if (askWrong){ const f = pickOne(F); st = shuffle(shuffle(T).slice(0,2).concat([f])); const a = st.indexOf(f);
-       return {t:'mc', q:`마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>틀리게</u> 말한 사람을 고르세요.`, fig:rhomFig(x,false), box:st.map((s,i)=>`${names[i]}: ${s}`).join('<br>'), ch:names, a, keep:true, exp:`${names[a]}가 틀렸어요. ${FX[f]}`}; }
-     const t = pickOne(T); st = shuffle(shuffle(F).slice(0,2).concat([t])); const a = st.indexOf(t);
-     return {t:'mc', q:`마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>바르게</u> 말한 사람을 고르세요.`, fig:rhomFig(x,false), box:st.map((s,i)=>`${names[i]}: ${s}`).join('<br>'), ch:names, a, keep:true, exp:`${names[a]}만 맞아요. 나머지: ${st.filter(s=>s!==t).map(s=>FX[s]).join(' / ')}`}; } },
-
+     if (Math.random() < .7){ const f = pickOne(F); const st = shuffle(shuffle(T).slice(0,2).concat([f])); const a = st.indexOf(f);
+       return {t:'mc', q:`마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>틀리게</u> 말한 사람을 고르세요.`, fig:rhomFig2(g,false), box:st.map((x,i)=>`${names[i]}: ${x}`).join('<br>'), ch:names, a, keep:true, exp:`${names[a]}가 틀렸어요. ${FX[f]}`}; }
+     const t = pickOne(T); const st = shuffle(shuffle(F).slice(0,2).concat([t])); const a = st.indexOf(t);
+     return {t:'mc', q:`마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>바르게</u> 말한 사람을 고르세요.`, fig:rhomFig2(g,false), box:st.map((x,i)=>`${names[i]}: ${x}`).join('<br>'), ch:names, a, keep:true, exp:`${names[a]}만 맞아요. 나머지: ${st.filter(x=>x!==t).map(x=>FX[x]).join(' / ')}`}; } },
  { id:'m4-22', sid:'math', unit:4, no:22, cid:'math-4-5', title:'크고 작은 마름모 모두 세기',
    mine:'13개', right:'14개',
    why:'작은 마름모 9개, 작은 것 4개짜리 마름모 4개, 가장 큰 마름모 1개 → 9 + 4 + 1 = <b>14개</b>. 큰 것을 하나 빠뜨렸어요. <b>크기별로 나눠서</b> 세면 빠뜨리지 않아요.',
