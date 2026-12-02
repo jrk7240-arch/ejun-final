@@ -95,6 +95,47 @@ input.t,textarea{width:100%;font-size:17px;padding:8px 10px;border:2px solid #cc
  .wrap{max-width:1100px}
  .dbody.hasfig{flex-direction:row;align-items:flex-start}.dbody.hasfig .dfig{flex:1}.dbody.hasfig .dside{flex:1}
 }
+/* ---- 학습지 인쇄 ---- */
+.ptool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.sheet{background:#fff;color:#000;border:1px solid #ccc;border-radius:6px;padding:14px 14px;font-size:15.5px;line-height:1.5}
+.sheet b{background:none}
+.punit + .punit, .pkey{break-before:page;page-break-before:always;margin-top:26px}
+.phead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:3px double #000;padding-bottom:5px;margin-bottom:4px;flex-wrap:wrap}
+.phead .pt1{font-size:21px;font-weight:900}.phead .pt2{font-size:15px;font-weight:bold}
+.phead .pnm{font-size:14.5px;white-space:nowrap}
+.pguide{font-size:13px;color:#333;margin-bottom:6px}
+.psec{margin-top:10px}
+.pst{background:#eee;border:1.5px solid #000;border-bottom:0;padding:3px 10px;font-size:15.5px;break-after:avoid;page-break-after:avoid}
+.prow{display:flex;border:1.5px solid #000;border-top-width:1px;break-inside:avoid;page-break-inside:avoid}
+.prow:first-of-type{border-top-width:1.5px}
+.pcell{flex:1 1 0;min-width:0;padding:6px 9px 8px}.pcell + .pcell{border-left:1px solid #000}
+.plab{display:inline-block;font-size:12.5px;font-weight:bold;border:1.3px solid #000;border-radius:10px;padding:0 8px;margin-bottom:3px}
+.plab.o{background:#000;color:#fff}
+.pq{font-weight:bold;line-height:1.45}
+.pfig{text-align:center;margin:4px 0}.pfig svg{max-width:100%;height:auto;max-height:190px}
+.sheet .box{font-size:15.5px;line-height:1.75;margin:5px 0;white-space:normal;border-color:#000}
+.sheet .box span[style*="font-size"]{font-size:21px!important}
+.sheet .blank{width:64px}
+.pch{display:flex;flex-wrap:wrap;gap:2px 0;margin-top:5px}.pch > div{flex:0 0 100%}.pch.sh > div{flex:0 0 33.3%}.pch.sh2 > div{flex:0 0 50%}
+.pch.shp{flex-wrap:nowrap;gap:2px}.pch.shp > div{flex:1 1 0;text-align:center;font-size:14px}.pch.shp svg{width:100%!important;height:auto!important;max-width:74px;display:block;margin:0 auto}
+.pans{margin-top:7px;text-align:right;font-weight:bold}.pline{display:inline-block;min-width:74px;border-bottom:1.5px solid #000;height:1.2em;vertical-align:bottom;margin:0 3px}
+.pwork{border:1px dashed #999;border-radius:6px;margin-top:6px;position:relative}.pwork::before{content:"풀이";position:absolute;left:5px;top:1px;font-size:10.5px;color:#888}
+.pmatch{display:flex;justify-content:space-between;margin:10px 4px 4px}.pmatch > div{display:flex;flex-direction:column;gap:20px}
+.pmatch .l div{text-align:right}.pmatch i{font-style:normal;font-size:20px;line-height:1;vertical-align:middle;margin:0 5px}
+.pkey h2{font-size:19px;margin:0 0 4px;border-bottom:3px double #000;padding-bottom:4px}
+.pkcols{column-count:2;column-gap:18px;font-size:12.5px;line-height:1.45}
+.pk{break-inside:avoid;page-break-inside:avoid;margin-bottom:7px}.pk .t{font-weight:bold;background:#eee;padding:0 6px}
+.pk .a{margin-top:2px}.pk .a .k{font-weight:bold;border:1px solid #000;border-radius:4px;padding:0 4px;margin-right:2px}
+.pk .a .e{color:#333}
+.pchk{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px}.pchk input{transform:scale(1.4);margin:0 4px}
+@page{size:A4;margin:11mm 10mm}
+@media print{
+ html,body{background:#fff!important}
+ .noprint{display:none!important}
+ .wrap{max-width:none!important;padding:0!important}
+ .sheet{border:0;border-radius:0;padding:0}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -850,14 +891,14 @@ const SW = [
      a:1, exp:'②만 평행한 변이 하나도 없어요. ①정사각형 ③사다리꼴 ④마름모 ⑤평행사변형은 모두 사다리꼴!' },
    gen(){ return pickOne([
      () => { const four = shuffle(['square','rect','para','rhom','trap']).slice(0,4); const all = shuffle(four.concat(['none'])); const a = all.indexOf('none');
-       return {t:'mc', shapes:true, q:'다음 중 사다리꼴이 <u>아닌</u> 것은 어느 것입니까?', ch:all.map(k=>shapeSVG(SHP(k),96)), a,
+       return {t:'mc', shapes:true, q:'다음 중 사다리꼴이 <u>아닌</u> 것은 어느 것입니까?', ch:all.map(k=>shapeSVG(SHP(k),96)), a, keep:true,
          exp:`${CIRC[a]}만 평행한 변이 하나도 없어요. 나머지는 평행한 변이 한 쌍 이상 → 모두 사다리꼴.`}; },
      () => { const T = ['평행사변형은 사다리꼴입니다.','마름모는 사다리꼴입니다.','정사각형은 사다리꼴입니다.','직사각형은 사다리꼴입니다.','정사각형은 마름모입니다.','마름모는 평행사변형입니다.'];
        const F = ['사다리꼴은 모두 평행사변형입니다.','평행사변형은 사다리꼴이 아닙니다.','마름모는 사다리꼴이 아닙니다.','사다리꼴은 평행한 변이 꼭 두 쌍이어야 합니다.','직사각형은 사다리꼴이 아닙니다.','마름모는 모두 정사각형입니다.'];
        const t = pickOne(T); const fs = shuffle(F).slice(0,3); const ch = shuffle([t].concat(fs));
        return {t:'mc', q:'다음 중 <u>옳은</u> 것은 어느 것입니까?', ch, a:ch.indexOf(t), keep:true, exp:`옳은 것: “${t}” — 평행한 변이 한 쌍이라도 있으면 사다리꼴이에요.`}; },
      () => { const four = shuffle(['square','rect','rhom','para']); const all = shuffle(four.concat(['trap'])); const a = all.indexOf('trap');
-       return {t:'mc', shapes:true, q:'다음 중 평행사변형이 <u>아닌</u> 것은 어느 것입니까?', ch:all.map(k=>shapeSVG(SHP(k),96)), a,
+       return {t:'mc', shapes:true, q:'다음 중 평행사변형이 <u>아닌</u> 것은 어느 것입니까?', ch:all.map(k=>shapeSVG(SHP(k),96)), a, keep:true,
          exp:`${CIRC[a]}는 평행한 변이 <b>한 쌍</b>뿐인 사다리꼴이에요. 평행사변형은 두 쌍이 평행해야 해요. (사다리꼴이라고 다 평행사변형은 아니에요!)`}; },
    ])(); } },
 
@@ -1113,16 +1154,17 @@ function swPanel(){
   const done = SW.filter(p => swStat(p).done).length; const left = SW.filter(p => !swStat(p).done);
   return `<div class="today" style="border-color:#e8590c"><div class="big2">🎯 학교 단원평가 틀린 문제 다시 잡기</div>
   <div class="small">개념 보기 → 똑같은 문제 → 숫자 바꾼 비슷한 문제. 다 잡은 문제 ${done}/${SW.length}</div>
-  <div class="row" style="margin-top:8px">${left.length?`<button class="btn p" style="background:#e8590c;font-size:19px;padding:12px 26px" onclick="swOpen('${left[0].id}')">${done?'이어서 하기':'시작하기'}</button>`:''}<button class="btn" onclick="swList()">문제 목록</button></div></div>`;
+  <div class="row" style="margin-top:8px">${left.length?`<button class="btn p" style="background:#e8590c;font-size:19px;padding:12px 26px" onclick="swOpen('${left[0].id}')">${done?'이어서 하기':'시작하기'}</button>`:''}<button class="btn" onclick="swList()">문제 목록</button><button class="btn" onclick="swPrintSetup()">🖨️ 학습지 인쇄</button></div></div>`;
 }
 function swList(){
   document.body.classList.remove('dmode');
-  let h = `<button class="back" onclick="home()">← 처음으로</button><header class="top"><h1>🎯 단원평가 틀린 문제</h1></header>`;
+  let h = `<button class="back" onclick="home()">← 처음으로</button><header class="top"><h1>🎯 단원평가 틀린 문제</h1><button class="btn p" style="background:#e8590c" onclick="swPrintSetup()">🖨️ 학습지 인쇄</button></header>
+  <div class="small">수학은 종이에 풀어 봐요. 학습지를 채점해서 다 맞혔으면 그 문제의 <b>✔ 종이로 잡음</b>을 눌러요.</div>`;
   SW_UNITS.forEach(u => {
     h += `<div class="panel"><h3 style="margin:0 0 8px">${u.name}</h3>`;
     SW.filter(p => p.sid===u.sid && p.unit===u.unit).forEach(p => { const s = swStat(p);
-      h += `<div class="rrow row" style="justify-content:space-between"><div><b>${p.no}번</b> ${p.title}<div class="small">${s.done?`✅ 다 잡았어요 · 비슷한 문제 ${s.ok}/${s.n}`:'아직 안 했어요'}</div></div>
-      <button class="btn ${s.done?'':'p'} s" ${s.done?'':'style="background:#e8590c"'} onclick="swOpen('${p.id}')">${s.done?'한 번 더':'도전'}</button></div>`; });
+      h += `<div class="rrow row" style="justify-content:space-between"><div><b>${p.no}번</b> ${p.title}<div class="small">${s.done?(s.paper?'✅ 종이 학습지로 다 잡았어요':`✅ 다 잡았어요 · 비슷한 문제 ${s.ok}/${s.n}`):'아직 안 했어요'}</div></div>
+      <div class="row" style="gap:6px">${s.done?'':`<button class="btn s" onclick="swPaperDone('${p.id}')">✔ 종이로 잡음</button>`}<button class="btn ${s.done?'':'p'} s" ${s.done?'':'style="background:#e8590c"'} onclick="swOpen('${p.id}')">${s.done?'한 번 더':'도전'}</button></div></div>`; });
     h += `</div>`;
   });
   app.innerHTML = h; window.scrollTo(0,0);
@@ -1140,7 +1182,7 @@ function swOpen(id){
    <p style="margin:6px 0 0">${p.why}</p></div>
   <div class="card" style="min-height:0;margin-top:12px">
    <h2>📌 ${c.title}</h2><div class="fig">${c.fig()}</div><ul>${c.points.map(x=>`<li>${x}</li>`).join('')}</ul></div>
-  <div class="sticky center"><button class="btn p" style="font-size:19px;padding:12px 26px" onclick="swOrig()">알겠어요 → 똑같은 문제 다시 풀기</button></div>`;
+  <div class="sticky center"><button class="btn p" style="font-size:19px;padding:12px 26px" onclick="swOrig()">알겠어요 → 똑같은 문제 다시 풀기</button> <button class="btn" style="font-size:17px;padding:12px 18px" onclick="swPrintSetup('${p.id}')">🖨️ 종이로 풀기</button></div>`;
   window.scrollTo(0,0);
 }
 function swOrig(){ SWR.phase = 'orig'; SWR.it = Object.assign({}, SWR.p.orig); swShow(); }
@@ -1148,7 +1190,7 @@ function swShow(){
   document.body.classList.add('dmode');
   const {p, it} = SWR; const orig = SWR.phase === 'orig';
   const head = orig ? `<span class="again" style="background:#fff4e6">📄 시험지 ${p.no}번 — 똑같은 문제</span>` : `<span class="again" style="background:#e7f5ff;color:#1971c2">🔁 비슷한 문제 ${SWR.n+1} / ${SWR.max}</span>`;
-  let body = `<div class="dq">${it.q}</div>`;
+  let body = `<div class="dq">${swJosa(it.q)}</div>`;
   if (it.box) body += `<div class="box" style="font-size:18px;line-height:1.9">${it.box}</div>`;
   if (it.t === 'match'){
     it.sel = it.sel || [null,null,null];
@@ -1218,7 +1260,90 @@ function swSfx(ok){ try { SWAC = SWAC || new (window.AudioContext||window.webkit
   ns.forEach((f,i) => { const o = SWAC.createOscillator(), g = SWAC.createGain(); o.type = ok?'triangle':'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t+i*.09); g.gain.exponentialRampToValueAtTime(.18, t+i*.09+.02); g.gain.exponentialRampToValueAtTime(.0001, t+i*.09+.22); o.connect(g); g.connect(SWAC.destination); o.start(t+i*.09); o.stop(t+i*.09+.25); }); } catch(e) {} }
 function swReport(){
   return `<div class="panel"><h3 style="margin:0 0 6px">🎯 학교 단원평가 틀린 문제</h3>${SW_UNITS.map(u => `<div class="small" style="margin-top:4px"><b>${u.name}</b></div>` + SW.filter(p=>p.sid===u.sid&&p.unit===u.unit).map(p => { const s = swStat(p);
-    return `<div class="rrow">${p.no}번 ${p.title} — ${s.day?`${s.done?'✅':'🔁'} 똑같은 문제 ${s.tries}번 만에 · 비슷한 문제 ${s.ok}/${s.n} (${+s.day.slice(5,7)}월 ${+s.day.slice(8)}일)`:'<span class="small">아직</span>'}</div>`; }).join('')).join('')}</div>`;
+    return `<div class="rrow">${p.no}번 ${p.title} — ${s.day?`${s.done?'✅':'🔁'} ${s.paper?'종이 학습지로 잡음':`똑같은 문제 ${s.tries}번 만에 · 비슷한 문제 ${s.ok}/${s.n}`} (${+s.day.slice(5,7)}월 ${+s.day.slice(8)}일)`:'<span class="small">아직</span>'}</div>`; }).join('')).join('')}</div>`;
+}
+
+// ================= 학습지 인쇄 (똑같은 문제 + 비슷한 문제를 종이에 풀기) =================
+const SWP = {sel:null, n:3, key:true, data:null};
+function swPaperDone(id){ const p = SW.find(x=>x.id===id); const s = swStat(p);
+  S.sw[id] = {done:true, paper:true, ok:s.ok||0, n:s.n||0, tries:s.tries||0, day:todayStr(), cnt:(s.cnt||0)+1}; save(); swList(); }
+function swPrintSetup(only){
+  document.body.classList.remove('dmode');
+  if (only || !SWP.sel){ SWP.sel = {}; SW.forEach(p => SWP.sel[p.id] = only ? p.id === only : !swStat(p).done);
+    if (!SW.some(p => SWP.sel[p.id])) SW.forEach(p => SWP.sel[p.id] = true); }
+  let h = `<button class="back" onclick="swList()">← 문제 목록</button><header class="top"><h1>🖨️ 학습지 인쇄</h1></header>
+  <div class="panel"><b>개념은 공부방에서 보고, 문제는 종이에 풀어요.</b><div class="small">고른 문제마다 <b>시험지와 똑같은 문제 1개 + 숫자 바꾼 비슷한 문제</b>가 풀이 칸과 함께 나와요. 비슷한 문제는 인쇄할 때마다 새로 바뀌어요.</div></div>`;
+  SW_UNITS.forEach(u => {
+    h += `<div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${u.name}</h3><div class="row" style="gap:6px"><button class="btn s" onclick="swPSelUnit(${u.unit},true)">모두 고르기</button><button class="btn s" onclick="swPSelUnit(${u.unit},false)">모두 빼기</button></div></div>`;
+    SW.filter(p => p.sid===u.sid && p.unit===u.unit).forEach(p => {
+      h += `<label class="pchk"><input type="checkbox" ${SWP.sel[p.id]?'checked':''} onchange="SWP.sel['${p.id}']=this.checked;swPCount()"><span><b>${p.no}번</b> ${p.title}${swStat(p).done?' <span class="small">✅ 다 잡음</span>':''}</span></label>`; });
+    h += `</div>`;
+  });
+  h += `<div class="panel"><div class="row"><b>비슷한 문제</b>${[1,2,3,4,5].map(n=>`<button class="btn s ${SWP.n===n?'p':''}" onclick="SWP.n=${n};swPrintSetup()">${n}개</button>`).join('')}<span class="small">(문제마다)</span></div>
+   <label class="pchk" style="border:0;margin-top:6px"><input type="checkbox" ${SWP.key?'checked':''} onchange="SWP.key=this.checked"><span>맨 뒤에 <b>정답과 풀이</b>(아빠 채점용)도 함께 인쇄</span></label></div>
+  <div class="sticky center"><button class="btn p" id="swpgo" style="background:#e8590c;font-size:19px;padding:12px 26px" onclick="swPrintMake(true)"></button></div>`;
+  app.innerHTML = h; swPCount(); window.scrollTo(0,0);
+}
+function swPSelUnit(unit, on){ SW.filter(p=>p.unit===unit).forEach(p => SWP.sel[p.id] = on); swPrintSetup(); }
+function swPCount(){ const k = SW.filter(p => SWP.sel[p.id]).length; const b = document.getElementById('swpgo'); if (!b) return;
+  b.disabled = !k; b.textContent = k ? `🖨️ 학습지 인쇄 (${k}문제 × ${SWP.n+1}개씩)` : '문제를 골라 주세요'; }
+function swJosa(s){ return String(s).replace(/([가-힣0-9])(와\(과\)|을\(를\)|이\(가\)|은\(는\))/g, (m, c, j) => {
+  const b = /[0-9]/.test(c) ? '013678'.includes(c) : (c.charCodeAt(0) - 0xAC00) % 28 !== 0;
+  const w = {'와(과)':['과','와'], '을(를)':['을','를'], '이(가)':['이','가'], '은(는)':['은','는']}[j]; return c + (b ? w[0] : w[1]); }); }
+function swPKeyOf(it){ return JSON.stringify([it.q, it.box, it.a, it.ch, it.L, it.fig]); }
+function swPrintMake(doPrint){
+  const ps = SW.filter(p => SWP.sel[p.id]); if (!ps.length) return;
+  SWP.data = ps.map(p => { const items = [Object.assign({}, p.orig)]; const seen = new Set([swPKeyOf(p.orig)]);
+    let guard = 0; while (items.length < SWP.n + 1 && guard++ < 80){ const it = p.gen(); const k = swPKeyOf(it); if (seen.has(k) && guard < 60) continue; seen.add(k); items.push(it); }
+    items.forEach((it, i) => { if (it.t === 'mc') it.order = it.keep || i === 0 ? it.ch.map((x,k)=>k) : shuffle(it.ch.map((x,k)=>k)); });
+    return {p, items}; });
+  swPrintShow(); if (doPrint) setTimeout(() => window.print(), 350);
+}
+function swPItem(it, p){
+  let h = `<div class="pq">${swJosa(it.q)}</div>`;
+  if (it.fig) h += `<div class="pfig">${it.fig}</div>`;
+  if (it.box) h += `<div class="box">${it.box}</div>`;
+  const work = mm => `<div class="pwork" style="height:${mm}mm"></div>`;
+  if (it.t === 'match'){
+    h += `<div class="small" style="color:#333">식 옆에 계산 결과를 적고, 같은 것끼리 선으로 이어요.</div><div class="pmatch"><div class="l">${it.L.map(l=>`<div>${l}<i>•</i></div>`).join('')}</div><div class="r">${it.Rr.map(r=>`<div><i>•</i>${r}</div>`).join('')}</div></div>` + work(40);
+  } else if (it.t === 'in2'){
+    h += work(30) + `<div class="pans">${it.f.map(f=>`${f[0]} = <span class="pline"></span>`).join(' &nbsp; ')}</div>`;
+  } else if (it.t === 'in'){
+    h += work(p.unit === 3 ? 30 : (it.fig || it.box ? 9 : 16)) + `<div class="pans">답 <span class="pline"></span>${it.suf||''}</div>`;
+  } else {
+    if (it.shapes) h += `<div class="pch shp">${it.order.map((k,n)=>`<div>${CIRC[n]}${it.ch[k]}</div>`).join('')}</div>`;
+    else { const mx = Math.max(...it.ch.map(c=>String(c).length)); h += `<div class="pch ${mx<=7?'sh':mx<=13?'sh2':''}">${it.order.map((k,n)=>`<div>${CIRC[n]} ${it.ch[k]}</div>`).join('')}</div>`; }
+    h += (p.unit === 3 ? work(28) : (it.fig ? work(8) : '')) + `<div class="pans">답 ( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>`;
+  }
+  return h;
+}
+function swPAns(it){
+  if (it.t === 'match') return it.L.map((l,i)=>`${l} ↔ ${it.Rr[it.a[i]]}`).join(' / ');
+  if (it.t === 'in2') return it.f.map(f=>f[0]+' = '+f[1]).join(', ');
+  if (it.t === 'in') return it.a[0] + (it.suf||'');
+  const as = Array.isArray(it.a) ? it.a : [it.a]; return as.map(k => CIRC[it.order.indexOf(k)] + (it.shapes ? '' : ' ' + it.ch[k])).join(', ');
+}
+function swPrintShow(){
+  document.body.classList.remove('dmode');
+  const D = SWP.data; const NO = '❶❷❸❹❺❻';
+  let h = `<div class="ptool noprint"><button class="back" onclick="swPrintSetup()">← 문제 고르기</button><span style="flex:1"></span><button class="btn" onclick="swPrintMake(false)">🔄 비슷한 문제 새로 뽑기</button><button class="btn p" style="background:#e8590c;font-size:18px" onclick="window.print()">🖨️ 인쇄</button></div>
+  <div class="small noprint" style="margin-bottom:8px">아래가 인쇄될 모습이에요. 인쇄 창에서 <b>A4 · 세로</b>, ‘머리글과 바닥글’은 끄면 깔끔해요.</div><div class="sheet">`;
+  SW_UNITS.forEach(u => { const list = D.filter(d => d.p.sid===u.sid && d.p.unit===u.unit); if (!list.length) return;
+    h += `<div class="punit"><div class="phead"><div><div class="pt1">단원평가 틀린 문제 다시 잡기</div><div class="pt2">${u.name}</div></div><div class="pnm">____월 ____일 &nbsp; 이름 ______________</div></div>
+    <div class="pguide">■ <b>똑같은 문제</b>는 시험지에 나온 문제, <b>비슷한 문제</b>는 숫자·모양만 바꾼 문제예요. 풀이 칸에 식과 계산을 꼭 써요.</div>`;
+    list.forEach(({p, items}) => {
+      h += `<div class="psec"><div class="pst"><b>${p.no}번</b> · ${p.title}</div>`;
+      for (let i = 0; i < items.length; i += 2){
+        h += `<div class="prow">` + [i, i+1].map(j => j < items.length ? `<div class="pcell"><span class="plab ${j?'':'o'}">${j ? '비슷한 문제 '+NO[j-1] : '똑같은 문제'}</span>${swPItem(items[j], p)}</div>` : `<div class="pcell"></div>`).join('') + `</div>`; }
+      h += `</div>`; });
+    h += `</div>`; });
+  if (SWP.key){
+    h += `<div class="pkey"><h2>정답과 풀이 <span style="font-size:13px;font-weight:normal">(아빠 채점용 · 이 학습지에만 맞는 답이에요)</span></h2><div class="pkcols">`;
+    SW_UNITS.forEach(u => D.filter(d => d.p.sid===u.sid && d.p.unit===u.unit).forEach(({p, items}) => { h += `<div class="pk"><div class="t">${p.unit}단원 ${p.no}번 · ${p.title}</div>` + items.map((it,j)=>`<div class="a"><span class="k">${j ? NO[j-1] : '똑같은 문제'}</span> ${swPAns(it)}<div class="e">${it.exp||''}</div></div>`).join('') + `</div>`; }));
+    h += `</div></div>`;
+  }
+  h += `</div>`;
+  app.innerHTML = h; window.scrollTo(0,0);
 }
 
 window.addEventListener('hashchange', () => { if (location.hash === '#report') reportPage(); });
