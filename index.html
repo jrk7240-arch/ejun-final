@@ -85,6 +85,11 @@ input.t,textarea{width:100%;font-size:17px;padding:8px 10px;border:2px solid #cc
 .dmode .dexp{margin-top:2px}.dmode .dkey{margin-top:5px;padding:6px 10px}
 .dfb1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rrow{padding:5px 0;border-bottom:1px solid var(--line);font-size:15.5px}
+.blank{display:inline-block;width:76px;height:1.5em;border:2px solid #555;border-radius:4px;vertical-align:middle;background:#fff;margin:0 3px}
+.dch.swshape{grid-template-columns:repeat(5,1fr)}.dch.swshape .dbtn{display:flex;flex-direction:column;align-items:center;padding:6px}.dch.swshape svg{width:100%!important;height:auto!important;max-width:110px}
+@media (max-width:700px){.dch.swshape{grid-template-columns:repeat(3,1fr)}}
+.tri3{display:flex;gap:6px;justify-content:center}.tri3 svg{width:32%!important;max-width:200px}
+.dch.two3{grid-template-columns:1fr 1fr 1fr}
 @media (orientation:landscape) and (min-width:900px){
  .wrap{max-width:1100px}
  .dbody.hasfig{flex-direction:row;align-items:flex-start}.dbody.hasfig .dfig{flex:1}.dbody.hasfig .dside{flex:1}
@@ -138,6 +143,7 @@ function home(){
   } else if (!nd.length){
     h += `<div class="today"><div class="big2">✅ 오늘 할 일 끝!</div><div class="small">${l?'오늘 '+l.n+'문제를 풀었어요. ':''}약점이 생기면 여기에 다시 나와요. 모의고사로 실전 연습을 해도 좋아요.</div></div>`;
   }
+  h += swPanel();
   h += `<div class="grid">`;
   DATA.forEach(d => {
     const n = stCount(d.s.id); const eb = examBest(d.s.id);
@@ -693,10 +699,322 @@ function reportPage(){
   tops.sort((a,b) => S.m[b].w - S.m[a].w);
   h += `<div class="panel"><h3 style="margin:0 0 6px">🔥 많이 틀린 개념 TOP 5</h3>${tops.length?tops.slice(0,5).map((c,k)=>{const {d,c:cd}=conc(c);return `<div class="rrow">${k+1}. <b style="color:${d.s.color}">${d.s.name}</b> ${cd.title} <span class="small">틀림 ${S.m[c].w}번 · 맞힘 ${S.m[c].r}번${S.m[c].ex?' · 모의고사에서 '+S.m[c].ex+'번':''}</span></div>`;}).join(''):'<div class="small">아직 없어요.</div>'}</div>`;
   h += `<div class="panel"><h3 style="margin:0 0 6px">🙋 도움이 필요한 개념</h3><div class="small">같은 개념을 3번 연속 틀린 것이에요. 아빠가 같이 카드를 읽어 주세요.</div>${helps.length?`<div class="chips">${helps.map(chip).join('')}</div>`:'<div class="small" style="margin-top:4px">없어요. 👍</div>'}</div>`;
+  h += swReport();
   const days = Object.keys(S.log).sort().reverse().slice(0,14);
   h += `<div class="panel"><h3 style="margin:0 0 6px">📅 날짜별 공부</h3>${days.length?days.map(t=>{const l=S.log[t];return `<div class="rrow">${+t.slice(5,7)}월 ${+t.slice(8)}일 · ${l.n}문제 · 맞힘 ${Math.round(l.ok/l.n*100)}%</div>`;}).join(''):'<div class="small">아직 기록이 없어요.</div>'}</div>`;
   app.innerHTML = h; window.scrollTo(0,0);
 }
+// ================= 학교 단원평가 틀린 문제 다시 잡기 (개념 → 똑같은 문제 → 숫자 바꾼 비슷한 문제) =================
+const SWQ = 'sw1'; S.sw = S.sw || {}; S.swSeed = S.swSeed || {};
+// ---------- 그림 도구
+function svgWrap(w, h, inner, maxw){ return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${maxw||w}px;background:#fff">${inner}</svg>`; }
+function polyS(pts, ox, oy, sc){ return pts.map(p => `${(ox+p[0]*sc).toFixed(1)},${(oy+p[1]*sc).toFixed(1)}`).join(' '); }
+function shapeSVG(pts, w){ w = w || 120; // pts: 0~100 좌표
+  return `<svg viewBox="-6 -6 112 112" style="width:${w}px;height:${w}px;background:#fff"><polygon points="${polyS(pts,0,0,1)}" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round"/></svg>`; }
+const RA = (a,b) => a + Math.random()*(b-a);
+function SHP(kind){
+  if (kind === 'square'){ const s = RA(55,80), x = (100-s)/2, y = (100-s)/2; return [[x,y],[x+s,y],[x+s,y+s],[x,y+s]]; }
+  if (kind === 'rect'){ let w = RA(70,96), h = RA(38,60); return [[ (100-w)/2, (100-h)/2 ],[ (100+w)/2, (100-h)/2 ],[ (100+w)/2, (100+h)/2 ],[ (100-w)/2, (100+h)/2 ]]; }
+  if (kind === 'para'){ const h = RA(45,70), w = RA(45,62), k = RA(22,36)*(Math.random()<.5?1:-1); const y0 = (100-h)/2; const x0 = (100-w-Math.abs(k))/2 + (k<0?-k:0);
+    return [[x0+k,y0],[x0+k+w,y0],[x0+w,y0+h],[x0,y0+h]]; }
+  if (kind === 'rhom'){ const a = RA(30,48), b = RA(20,48); if (Math.abs(a-b) < 8) return SHP('rhom'); return [[50-a,50],[50,50-b],[50+a,50],[50,50+b]]; }
+  if (kind === 'trap'){ const h = RA(45,65), wb = RA(80,98), wt = RA(28,55); const p = RA(0, wb-wt); const y0=(100-h)/2, x0=(100-wb)/2;
+    if (Math.abs(p - (wb-wt)/2) < 3) return SHP('trap');
+    return [[x0+p,y0],[x0+p+wt,y0],[x0+wb,y0+h],[x0,y0+h]]; }
+  // 평행한 변이 하나도 없는 사각형
+  for (let t=0;t<200;t++){
+    const P = [[RA(5,40),RA(5,40)],[RA(60,95),RA(5,45)],[RA(60,95),RA(60,95)],[RA(5,40),RA(55,95)]];
+    if (quadOK(P)) return P;
+  }
+  return [[10,20],[85,8],[95,70],[20,92]];
+}
+function angOf(p,q){ return Math.atan2(q[1]-p[1], q[0]-p[0]); }
+function parDeg(p1,p2,q1,q2){ let d = Math.abs(angOf(p1,p2) - angOf(q1,q2)) * 180/Math.PI % 180; return Math.min(d, 180-d); }
+function quadOK(P){ // 평행한 변 없음 + 볼록
+  if (parDeg(P[0],P[1],P[3],P[2]) < 12 || parDeg(P[1],P[2],P[0],P[3]) < 12) return false;
+  let sg = 0; for (let i=0;i<4;i++){ const a=P[i], b=P[(i+1)%4], c=P[(i+2)%4]; const cr = (b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0]); if (Math.abs(cr) < 300) return false; sg += Math.sign(cr); }
+  return Math.abs(sg) === 4;
+}
+// 평행선 사이 선분 그림: 수선 하나 + 비스듬한 선분 여러 개
+function distFig(d, lens, perpIdx){
+  const W=340, y1=30, y2=30+d*22>200?200:30+d*22, H=y2+34; const n = lens.length; const xs = [];
+  for (let i=0;i<n;i++) xs.push(50 + i*(W-100)/(n-1||1));
+  let g = `<line x1="10" y1="${y1}" x2="${W-10}" y2="${y1}" stroke="#222" stroke-width="2.5"/><line x1="10" y1="${y2}" x2="${W-10}" y2="${y2}" stroke="#222" stroke-width="2.5"/>`;
+  lens.forEach((L,i) => {
+    const x = xs[i]; const slant = i===perpIdx ? 0 : (i%2?1:-1)*(28 + (i*13)%20);
+    const xb = x + slant;
+    g += `<line x1="${x}" y1="${y1}" x2="${xb}" y2="${y2}" stroke="#1971c2" stroke-width="2.5"/>`;
+    if (i===perpIdx) g += `<polyline points="${xb},${y2-11} ${xb+11},${y2-11} ${xb+11},${y2}" fill="none" stroke="#1971c2" stroke-width="1.6"/>`;
+    g += `<text x="${(x+xb)/2 + (slant>0?-6:8)}" y="${(y1+y2)/2}" font-size="15" fill="#1971c2" text-anchor="${slant>0?'end':'start'}">${L}cm</text>`;
+    g += `<text x="${x}" y="${y1-8}" font-size="14" text-anchor="middle">${CIRC[i]}</text>`;
+  });
+  return svgWrap(W, H, g, 420);
+}
+// 마름모 ㄱ(왼)ㄴ(위)ㄷ(오른)ㄹ(아래), 대각선이 ㅁ에서 만남, ㄱ의 각 x°
+function rhomFig(x, showRight){
+  const hh = 110, vv = Math.round(hh*Math.tan(x/2*Math.PI/180)); const cx = 150, cy = vv+28; const H = cy+vv+30;
+  const G=[cx-hh,cy], N=[cx,cy-vv], D=[cx+hh,cy], L=[cx,cy+vv];
+  let g = `<polygon points="${[G,N,D,L].map(p=>p.join(',')).join(' ')}" fill="#f8f6ff" stroke="#222" stroke-width="2.5"/>`;
+  g += `<line x1="${G[0]}" y1="${cy}" x2="${D[0]}" y2="${cy}" stroke="#555" stroke-width="1.6"/><line x1="${cx}" y1="${N[1]}" x2="${cx}" y2="${L[1]}" stroke="#555" stroke-width="1.6"/>`;
+  if (showRight) g += `<polyline points="${cx+10},${cy} ${cx+10},${cy-10} ${cx},${cy-10}" fill="none" stroke="#e03131" stroke-width="1.8"/>`;
+  g += `<text x="${G[0]-8}" y="${cy+5}" font-size="17" text-anchor="end">ㄱ</text><text x="${cx}" y="${N[1]-8}" font-size="17" text-anchor="middle">ㄴ</text><text x="${D[0]+8}" y="${cy+5}" font-size="17">ㄷ</text><text x="${cx}" y="${L[1]+22}" font-size="17" text-anchor="middle">ㄹ</text><text x="${cx+8}" y="${cy+20}" font-size="16">ㅁ</text>`;
+  g += `<path d="M${G[0]+26} ${cy - 26*Math.tan(x/2*Math.PI/180)} A 26 26 0 0 1 ${G[0]+26} ${cy + 26*Math.tan(x/2*Math.PI/180)}" fill="none" stroke="#7048e8" stroke-width="1.6"/><text x="${G[0]+32}" y="${cy+5}" font-size="15" fill="#7048e8">${x}°</text>`;
+  return svgWrap(300+30, H, `<g transform="translate(15,0)">${g}</g>`, 380);
+}
+// 마름모 m×n 격자
+function rhGrid(m, n, hl){
+  const ax = 40, ay = 24; const P = (i,j) => [16 + ax*(i+j), 16 + ay*(n) + ay*(i-j)];
+  const W = 32 + ax*(m+n), H = 32 + ay*(m+n);
+  let g = '';
+  (hl||[]).forEach(([i,j,k,col]) => { const pts = [P(i,j),P(i+k,j),P(i+k,j+k),P(i,j+k)]; g += `<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${col}" fill-opacity=".45" stroke="${col}" stroke-width="3"/>`; });
+  for (let i=0;i<=m;i++){ const a=P(i,0), b=P(i,n); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#222" stroke-width="2.4"/>`; }
+  for (let j=0;j<=n;j++){ const a=P(0,j), b=P(m,j); g += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#222" stroke-width="2.4"/>`; }
+  return svgWrap(W, H, g, Math.min(420, W*1.3));
+}
+function rhCount(m, n){ let t = 0; const parts = []; for (let k=1;k<=Math.min(m,n);k++){ const c=(m-k+1)*(n-k+1); t+=c; parts.push([k,c]); } return {t, parts}; }
+function relFig(){ // 사각형 포함 관계
+  return svgWrap(360, 230, `
+  <rect x="4" y="4" width="352" height="222" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="2"/><text x="16" y="26" font-size="15" font-weight="bold" fill="#e8590c">사다리꼴 (평행한 변이 한 쌍이라도)</text>
+  <rect x="20" y="38" width="320" height="176" rx="14" fill="#e7f5ff" stroke="#1971c2" stroke-width="2"/><text x="32" y="58" font-size="15" font-weight="bold" fill="#1971c2">평행사변형 (두 쌍 평행)</text>
+  <rect x="34" y="70" width="190" height="132" rx="12" fill="#ebfbee" stroke="#2f9e44" stroke-width="2" fill-opacity=".8"/><text x="44" y="90" font-size="14" font-weight="bold" fill="#2f9e44">직사각형</text>
+  <rect x="140" y="70" width="190" height="132" rx="12" fill="#f3f0ff" stroke="#7048e8" stroke-width="2" fill-opacity=".6"/><text x="320" y="90" font-size="14" font-weight="bold" fill="#7048e8" text-anchor="end">마름모</text>
+  <rect x="150" y="112" width="64" height="70" rx="8" fill="#fff" stroke="#c2255c" stroke-width="2"/><text x="182" y="152" font-size="13" font-weight="bold" fill="#c2255c" text-anchor="middle">정사각형</text>
+  <text x="44" y="190" font-size="12" fill="#2f9e44">네 각 직각</text><text x="320" y="190" font-size="12" fill="#7048e8" text-anchor="end">네 변 같음</text>`, 440);
+}
+function perpFig(){
+  return svgWrap(340, 150, `<line x1="10" y1="30" x2="330" y2="30" stroke="#222" stroke-width="2.5"/><line x1="10" y1="120" x2="330" y2="120" stroke="#222" stroke-width="2.5"/>
+  <line x1="60" y1="30" x2="110" y2="120" stroke="#aaa" stroke-width="2" stroke-dasharray="6 5"/><line x1="290" y1="30" x2="220" y2="120" stroke="#aaa" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="170" y1="30" x2="170" y2="120" stroke="#e03131" stroke-width="3.5"/><polyline points="170,108 182,108 182,120" fill="none" stroke="#e03131" stroke-width="2"/>
+  <text x="178" y="80" font-size="15" fill="#e03131" font-weight="bold">수선 = 거리</text><text x="62" y="80" font-size="13" fill="#888">비스듬한 선분 ✗</text>`, 420);
+}
+function rhomSideFig(lab){
+  return svgWrap(240, 140, `<polygon points="20,70 120,15 220,70 120,125" fill="#f8f6ff" stroke="#222" stroke-width="2.5"/>
+  ${[[62,36],[178,36],[178,108],[62,108]].map(p=>`<text x="${p[0]}" y="${p[1]}" font-size="15" text-anchor="middle" fill="#7048e8" font-weight="bold">${lab}</text>`).join('')}`, 260);
+}
+function nm(){ return pickOne(['윤주','재준','민호','서연','도윤','하린','지우','시우','예린','현우']); }
+
+// ---------- 틀린 문제 목록 (단원별) — 3단원은 나중에 여기 추가
+const SW = [
+ { id:'m4-7', sid:'math', unit:4, no:7, cid:'math-4-2', title:'평행선 사이의 거리 재기',
+   mine:'선분', right:'수선',
+   why:'평행선 사이에는 선분을 <b>여러 개</b> 그을 수 있어요. 그중에서 다른 직선에 <b>수직으로</b> 그은 선분, 바로 <b>수선</b>의 길이가 평행선 사이의 거리예요. 그래서 “선분”이 아니라 “<b>수선</b>”이에요.',
+   concept:{ title:'평행선 사이의 거리 = 수선의 길이', fig:perpFig, points:[
+     '<b>수직</b>: 두 직선이 만나서 이루는 각이 <b>직각</b>일 때',
+     '<b>수선</b>: 한 직선에 <b>수직인 직선</b>',
+     '평행선의 한 직선에서 다른 직선에 <b>수선</b>을 긋고, 그 <b>수선의 길이</b>를 재면 평행선 사이의 거리!',
+     '수선은 평행선 사이에 그은 선분 중 <b>가장 짧아요</b>. 비스듬한 선분은 더 길어요.' ]},
+   orig:{ t:'in', q:'평행선 사이의 거리를 재려고 합니다. 빈칸에 <u>공통으로</u> 들어갈 말을 쓰세요.',
+     box:'① 평행선의 한 직선에서 다른 직선에 <span class="blank"></span>을 긋습니다.<br>② 그은 <span class="blank"></span>의 길이를 자로 잽니다.',
+     a:['수선'], exp:'다른 직선에 수직으로 그은 선분 = <b>수선</b>. 그 길이가 거리예요.' },
+   gen(){ return pickOne([
+     () => { const d = R(3,7); const n = 4; const p = rnd(n); const lens = []; for (let i=0;i<n;i++) lens.push(i===p ? d : d + R(1,4)); if (new Set(lens).size < n) return this.gen();
+       return {t:'in', q:'평행선 사이에 선분 ①~④를 그었습니다. 평행선 사이의 거리는 몇 cm인가요?', fig:distFig(d, lens, p), a:[String(d)], suf:'cm', num:true,
+         exp:`다른 직선에 <b>수직</b>인 선분(수선) ${CIRC[p]}의 길이가 거리 → <b>${d}cm</b>. 수선이 가장 짧아요.`}; },
+     () => { const d = R(3,8); const n = 4; const p = rnd(n); const lens = []; for (let i=0;i<n;i++) lens.push(i===p ? d : d + R(1,5)); if (new Set(lens).size < n) return this.gen();
+       return {t:'mc', q:'평행선 사이의 거리를 나타내는 선분은 어느 것인가요?', fig:distFig(d, lens, p), ch:[0,1,2,3].map(i=>CIRC[i]), a:p, keep:true,
+         exp:`직각 표시가 있는 ${CIRC[p]}이 수선이에요. 수선의 길이(${d}cm)가 거리이고, 가장 짧아요.`}; },
+     () => { const [q,a] = pickOne([
+         ['평행선 사이의 거리는 평행선 사이에 그은 <span class="blank"></span>의 길이입니다.','수선'],
+         ['평행선의 한 직선에서 다른 직선에 그은 선분 중에서 길이가 가장 짧은 것은 <span class="blank"></span>입니다.','수선'],
+         ['한 직선에 수직인 직선을 그 직선에 대한 <span class="blank"></span>이라고 합니다.','수선'],
+         ['두 직선이 만나서 이루는 각이 직각일 때, 두 직선은 서로 <span class="blank"></span>이라고 합니다.','수직'],
+         ['서로 만나지 않는 두 직선을 <span class="blank"></span>이라고 합니다.','평행선'] ]);
+       return {t:'in', q:'빈칸에 알맞은 말을 쓰세요.', box:q, a:[a], exp:`정답: <b>${a}</b>`}; },
+     () => { const it = GEN['math-4-2'](); it.a = 0; return it; },
+   ])(); } },
+
+ { id:'m4-11', sid:'math', unit:4, no:11, cid:'math-4-3', title:'사다리꼴이 아닌 것 찾기',
+   mine:'⑤', right:'②',
+   why:'⑤는 <b>평행사변형</b>이에요. 평행사변형은 평행한 변이 두 쌍이니까 “평행한 변이 <b>한 쌍이라도</b> 있으면” 되는 사다리꼴이 맞아요! 사다리꼴이 <b>아닌</b> 건 평행한 변이 <b>하나도 없는</b> ②예요.',
+   concept:{ title:'사다리꼴은 “평행한 변이 한 쌍이라도”', fig:relFig, points:[
+     '<b>사다리꼴</b>: 평행한 변이 <b>한 쌍이라도</b> 있는 사각형',
+     '평행사변형·직사각형·마름모·정사각형은 평행한 변이 두 쌍 → <b>모두 사다리꼴</b>이에요.',
+     '찾는 방법: <b>마주 보는 변</b>끼리 짝지어(위↔아래, 왼↔오른) 평행한지 봐요. 한 쌍도 평행하지 않으면 사다리꼴이 아니에요.' ]},
+   orig:{ t:'mc', shapes:true, q:'다음 중 사다리꼴이 <u>아닌</u> 것은 어느 것입니까?',
+     ch:[ [[15,15],[85,15],[85,85],[15,85]], [[5,35],[48,4],[97,92],[30,85]], [[30,25],[70,25],[98,80],[8,80]], [[5,50],[50,8],[95,50],[50,92]], [[35,10],[98,10],[65,90],[2,90]] ].map(p=>shapeSVG(p,96)),
+     a:1, exp:'②만 평행한 변이 하나도 없어요. ①정사각형 ③사다리꼴 ④마름모 ⑤평행사변형은 모두 사다리꼴!' },
+   gen(){ return pickOne([
+     () => { const four = shuffle(['square','rect','para','rhom','trap']).slice(0,4); const all = shuffle(four.concat(['none'])); const a = all.indexOf('none');
+       return {t:'mc', shapes:true, q:'다음 중 사다리꼴이 <u>아닌</u> 것은 어느 것입니까?', ch:all.map(k=>shapeSVG(SHP(k),96)), a,
+         exp:`${CIRC[a]}만 평행한 변이 하나도 없어요. 나머지는 평행한 변이 한 쌍 이상 → 모두 사다리꼴.`}; },
+     () => { const T = ['평행사변형은 사다리꼴입니다.','마름모는 사다리꼴입니다.','정사각형은 사다리꼴입니다.','직사각형은 사다리꼴입니다.','정사각형은 마름모입니다.','마름모는 평행사변형입니다.'];
+       const F = ['사다리꼴은 모두 평행사변형입니다.','평행사변형은 사다리꼴이 아닙니다.','마름모는 사다리꼴이 아닙니다.','사다리꼴은 평행한 변이 꼭 두 쌍이어야 합니다.','직사각형은 사다리꼴이 아닙니다.','마름모는 모두 정사각형입니다.'];
+       const t = pickOne(T); const fs = shuffle(F).slice(0,3); const ch = shuffle([t].concat(fs));
+       return {t:'mc', q:'다음 중 <u>옳은</u> 것은 어느 것입니까?', ch, a:ch.indexOf(t), keep:true, exp:`옳은 것: “${t}” — 평행한 변이 한 쌍이라도 있으면 사다리꼴이에요.`}; },
+     () => { const four = shuffle(['square','rect','rhom','para']); const all = shuffle(four.concat(['trap'])); const a = all.indexOf('trap');
+       return {t:'mc', shapes:true, q:'다음 중 평행사변형이 <u>아닌</u> 것은 어느 것입니까?', ch:all.map(k=>shapeSVG(SHP(k),96)), a,
+         exp:`${CIRC[a]}는 평행한 변이 <b>한 쌍</b>뿐인 사다리꼴이에요. 평행사변형은 두 쌍이 평행해야 해요. (사다리꼴이라고 다 평행사변형은 아니에요!)`}; },
+   ])(); } },
+
+ { id:'m4-19', sid:'math', unit:4, no:19, cid:'math-4-5', title:'마름모 한 변의 길이',
+   mine:'18cm', right:'9cm',
+   why:'36을 <b>2로</b> 나눴어요. 마름모는 <b>네 변의 길이가 모두 같아서</b> 네 변의 합을 <b>4로</b> 나눠야 해요. 36 ÷ 4 = <b>9</b>(cm)',
+   concept:{ title:'네 변의 합에서 한 변 구하기', fig:()=>rhomSideFig('?cm'), points:[
+     '<b>마름모·정사각형</b>: 네 변이 <b>모두 같아요</b> → 한 변 = 네 변의 합 <b>÷ 4</b>',
+     '<b>평행사변형·직사각형</b>: 마주 보는 변끼리 같아요 → (네 변의 합 ÷ 2) − 아는 한 변',
+     '풀기 전에 먼저 “<b>이 도형은 변이 몇 개 같지?</b>”를 생각해요.' ]},
+   orig:{ t:'in', q:'네 변의 길이의 합이 36cm인 마름모의 한 변의 길이는 몇 cm인지 답을 구하세요.', a:['9'], suf:'cm', num:true, exp:'36 ÷ 4 = 9(cm)' },
+   gen(){ const r = Math.random();
+     if (r < .45){ const a = R(5,19); return {t:'in', q:`네 변의 길이의 합이 ${a*4}cm인 마름모의 한 변의 길이는 몇 cm인가요?`, fig:rhomSideFig('?cm'), a:[String(a)], suf:'cm', num:true, exp:`마름모는 네 변이 같아요: ${a*4} ÷ 4 = <b>${a}</b>(cm)`}; }
+     if (r < .65){ const a = R(5,19); return {t:'in', q:`네 변의 길이의 합이 ${a*4}cm인 정사각형의 한 변의 길이는 몇 cm인가요?`, a:[String(a)], suf:'cm', num:true, exp:`정사각형도 네 변이 같아요: ${a*4} ÷ 4 = <b>${a}</b>(cm)`}; }
+     if (r < .8){ const a = R(6,17); return {t:'in', q:`한 변이 ${a}cm인 마름모의 네 변의 길이의 합은 몇 cm인가요?`, fig:rhomSideFig(a+'cm'), a:[String(a*4)], suf:'cm', num:true, exp:`${a} × 4 = <b>${a*4}</b>(cm)`}; }
+     const a = R(6,15), b = R(3,a-1); return {t:'in', q:`네 변의 길이의 합이 ${(a+b)*2}cm인 평행사변형에서 한 변이 ${a}cm일 때, 이웃한 변은 몇 cm인가요? (마름모와 다른 점 조심!)`, a:[String(b)], suf:'cm', num:true, exp:`평행사변형은 마주 보는 변만 같아요: ${(a+b)*2} ÷ 2 = ${a+b}, ${a+b} − ${a} = <b>${b}</b>(cm)`}; } },
+
+ { id:'m4-21', sid:'math', unit:4, no:21, cid:'math-4-5', title:'마름모 대화에서 틀린 사람',
+   mine:'재준', right:'민호',
+   why:'재준이 말은 맞아요! 마름모의 두 대각선은 <b>수직</b>으로 만나서 ㅁ의 각이 90° → 삼각형 ㄴㄷㅁ은 <b>직각삼각형</b>. 틀린 건 민호예요. 마름모에서 <b>이웃한 두 각의 합은 180°</b>라서 각 ㄱㄹㄷ = 180° − 55° = <b>125°</b>예요 (145° 아님).',
+   concept:{ title:'마름모의 성질', fig:()=>rhomFig(55,true), points:[
+     '네 변의 길이가 <b>모두 같아요</b>. 마주 보는 두 쌍의 변이 <b>평행</b>해요.',
+     '<b>마주 보는 각</b>의 크기가 같아요. (ㄱ과 ㄷ, ㄴ과 ㄹ)',
+     '<b>이웃한 두 각의 합은 180°</b> → 한 각이 55°이면 이웃한 각은 125°',
+     '두 대각선은 <b>수직으로 만나고</b>(ㅁ의 네 각 모두 90°), 서로를 <b>똑같이 둘로</b> 나눠요. → ㅁ에서 생기는 삼각형 4개는 모두 <b>직각삼각형</b>',
+     '대화 문제는 한 사람씩 <b>그림에 직접 표시하며</b> 맞는지 확인해요.' ]},
+   orig:{ t:'mc', q:'마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>틀리게</u> 말한 사람을 고르세요.', fig:rhomFig(55,false),
+     box:'윤주: 각 ㄹㅁㄷ의 크기와 각 ㄱㅁㄴ의 크기는 같아.<br>재준: 삼각형 ㄴㄷㅁ은 직각삼각형이야.<br>민호: 각 ㄱㄹㄷ의 크기는 145°야.',
+     ch:['윤주','재준','민호'], a:2, keep:true, exp:'각 ㄱㄹㄷ = 180° − 55° = 125°. 민호가 틀렸어요. 윤주(둘 다 90°)와 재준(대각선이 수직)은 맞아요.' },
+   gen(){
+     let x = R(40,80); if (x % 5) x = x - x % 5; if (x === 90) x = 70;
+     const tri = pickOne(['ㄱㄴㅁ','ㄴㄷㅁ','ㄷㄹㅁ','ㄹㄱㅁ']);
+     const wrongBig = pickOne([180-x+10, 180-x+20, 180-x-10, x]);
+     const T = [`각 ㄹㅁㄷ의 크기와 각 ㄱㅁㄴ의 크기는 같아.`, `삼각형 ${tri}은 직각삼각형이야.`, `각 ㄱㄹㄷ의 크기는 ${180-x}°야.`, `각 ㄴㄷㄹ의 크기는 ${x}°야.`, `선분 ㄱㅁ과 선분 ㅁㄷ의 길이는 같아.`, `각 ㄱㅁㄹ의 크기는 90°야.`, `각 ㄱㄴㄷ의 크기는 ${180-x}°야.`];
+     const F = [`각 ㄱㄹㄷ의 크기는 ${wrongBig}°야.`, `삼각형 ${tri}은 둔각삼각형이야.`, `선분 ㄱㄷ과 선분 ㄴㄹ의 길이는 같아.`, `각 ㄴㄷㄹ의 크기는 ${180-x}°야.`, `각 ㄱㅁㄴ의 크기는 ${x}°야.`, `각 ㄱㄴㄷ의 크기는 ${x}°야.`];
+     const FX = {[F[0]]:`각 ㄱㄹㄷ은 ㄱ과 이웃한 각 → 180° − ${x}° = ${180-x}°`, [F[1]]:'대각선이 수직으로 만나서 ㅁ의 각이 90° → 직각삼각형', [F[2]]:'마름모의 두 대각선은 길이가 같지 않아요(같으면 정사각형)', [F[3]]:`각 ㄴㄷㄹ은 ㄱ과 마주 보는 각 → ${x}°`, [F[4]]:'대각선은 수직으로 만나요 → 90°', [F[5]]:`각 ㄱㄴㄷ은 ㄱ과 이웃한 각 → 180° − ${x}° = ${180-x}°`};
+     const names = []; while (names.length < 3){ const k = nm(); if (!names.includes(k)) names.push(k); }
+     const askWrong = Math.random() < .7;
+     let st;
+     if (askWrong){ const f = pickOne(F); st = shuffle(shuffle(T).slice(0,2).concat([f])); const a = st.indexOf(f);
+       return {t:'mc', q:`마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>틀리게</u> 말한 사람을 고르세요.`, fig:rhomFig(x,false), box:st.map((s,i)=>`${names[i]}: ${s}`).join('<br>'), ch:names, a, keep:true, exp:`${names[a]}가 틀렸어요. ${FX[f]}`}; }
+     const t = pickOne(T); st = shuffle(shuffle(F).slice(0,2).concat([t])); const a = st.indexOf(t);
+     return {t:'mc', q:`마름모 ㄱㄴㄷㄹ을 보고 나눈 대화에서 <u>바르게</u> 말한 사람을 고르세요.`, fig:rhomFig(x,false), box:st.map((s,i)=>`${names[i]}: ${s}`).join('<br>'), ch:names, a, keep:true, exp:`${names[a]}만 맞아요. 나머지: ${st.filter(s=>s!==t).map(s=>FX[s]).join(' / ')}`}; } },
+
+ { id:'m4-22', sid:'math', unit:4, no:22, cid:'math-4-5', title:'크고 작은 마름모 모두 세기',
+   mine:'13개', right:'14개',
+   why:'작은 마름모 9개, 작은 것 4개짜리 마름모 4개, 가장 큰 마름모 1개 → 9 + 4 + 1 = <b>14개</b>. 큰 것을 하나 빠뜨렸어요. <b>크기별로 나눠서</b> 세면 빠뜨리지 않아요.',
+   concept:{ title:'크고 작은 도형은 “크기별로” 세기', fig:()=>`<div class="tri3">${rhGrid(3,3,[[0,0,1,'#e03131']])}${rhGrid(3,3,[[0,0,2,'#1971c2']])}${rhGrid(3,3,[[0,0,3,'#2f9e44']])}</div>`, points:[
+     '① <b style="color:#e03131">1칸짜리</b> 마름모: 3 × 3 = <b>9개</b>',
+     '② <b style="color:#1971c2">4칸짜리</b>(2×2) 마름모: 2 × 2 = <b>4개</b>',
+     '③ <b style="color:#2f9e44">9칸짜리</b>(3×3, 가장 큰 것) 마름모: <b>1개</b> → 모두 9 + 4 + 1 = 14개',
+     '2칸짜리(1×2)는 긴 쪽과 짧은 쪽 변이 달라서 <b>마름모가 아니에요</b>(평행사변형).',
+     '규칙: 정사각형 모양으로 묶은 것만 마름모. 3×3이면 9+4+1, 4×4면 16+9+4+1' ]},
+   orig:{ t:'in', q:'그림에서 찾을 수 있는 크고 작은 마름모는 <u>모두</u> 몇 개인가요?', fig:rhGrid(3,3), a:['14'], suf:'개', num:true, exp:'9 + 4 + 1 = 14(개)' },
+   gen(){
+     const sh = pickOne([[2,2],[2,3],[3,2],[4,4],[3,4],[2,4],[3,3],[4,3]]); const [m,n] = sh; const c = rhCount(m,n);
+     if (Math.random() < .2 && m*n <= 9){ const t = m*(m+1)/2*n*(n+1)/2;
+       return {t:'in', q:'그림에서 찾을 수 있는 크고 작은 <u>평행사변형</u>은 모두 몇 개인가요? (마름모도 평행사변형이에요)', fig:rhGrid(m,n), a:[String(t)], suf:'개', num:true,
+         exp:`가로로 고르는 방법 ${m*(m+1)/2}가지 × 세로로 고르는 방법 ${n*(n+1)/2}가지 = <b>${t}</b>개. 마름모 ${c.t}개도 이 안에 들어 있어요.`}; }
+     return {t:'in', q:'그림에서 찾을 수 있는 크고 작은 마름모는 <u>모두</u> 몇 개인가요?', fig:rhGrid(m,n), a:[String(c.t)], suf:'개', num:true,
+       exp: c.parts.map(([k,cn])=>`${k*k}칸짜리 ${cn}개`).join(' + ') + ` = <b>${c.t}</b>개`}; } },
+];
+const SW_UNITS = [{sid:'math', unit:4, name:'수학 4단원 사각형'}];
+// 처음 한 번: 틀린 문제의 개념을 약점으로 넣어 '오늘의 공부'에도 나오게
+SW.forEach(p => { if (!S.swSeed[p.id]){ S.swSeed[p.id] = 1; const m = M(p.cid); m.w++; m.ex = (m.ex||0)+1; if (m.st !== 'weak'){ m.st = 'weak'; m.ok = 0; m.due = todayStr(); } } });
+save();
+// 4단원 사다리꼴 개념에도 숫자·모양이 바뀌는 문제 연결
+if (!GEN['math-4-3']) GEN['math-4-3'] = () => { const p = SW.find(x=>x.id==='m4-11'); let it = p.gen(); while (it.shapes) it = p.gen(); return it.t==='mc' ? swToDrill(it) : it; };
+function swToDrill(it){ const ch = it.ch.slice(); const a = Array.isArray(it.a) ? it.a[0] : it.a; const out = [ch[a]].concat(ch.filter((x,i)=>i!==a)); return {t:'mc', q:it.q, ch:out, exp:it.exp, fig:it.fig}; }
+
+// ---------- 화면
+function swStat(p){ return S.sw[p.id] || {}; }
+function swPanel(){
+  const done = SW.filter(p => swStat(p).done).length; const left = SW.filter(p => !swStat(p).done);
+  return `<div class="today" style="border-color:#e8590c"><div class="big2">🎯 학교 단원평가 틀린 문제 다시 잡기</div>
+  <div class="small">개념 보기 → 똑같은 문제 → 숫자 바꾼 비슷한 문제. 다 잡은 문제 ${done}/${SW.length}</div>
+  <div class="row" style="margin-top:8px">${left.length?`<button class="btn p" style="background:#e8590c;font-size:19px;padding:12px 26px" onclick="swOpen('${left[0].id}')">${done?'이어서 하기':'시작하기'}</button>`:''}<button class="btn" onclick="swList()">문제 목록</button></div></div>`;
+}
+function swList(){
+  document.body.classList.remove('dmode');
+  let h = `<button class="back" onclick="home()">← 처음으로</button><header class="top"><h1>🎯 단원평가 틀린 문제</h1></header>`;
+  SW_UNITS.forEach(u => {
+    h += `<div class="panel"><h3 style="margin:0 0 8px">${u.name}</h3>`;
+    SW.filter(p => p.sid===u.sid && p.unit===u.unit).forEach(p => { const s = swStat(p);
+      h += `<div class="rrow row" style="justify-content:space-between"><div><b>${p.no}번</b> ${p.title}<div class="small">${s.done?`✅ 다 잡았어요 · 비슷한 문제 ${s.ok}/${s.n}`:'아직 안 했어요'}</div></div>
+      <button class="btn ${s.done?'':'p'} s" ${s.done?'':'style="background:#e8590c"'} onclick="swOpen('${p.id}')">${s.done?'한 번 더':'도전'}</button></div>`; });
+    h += `</div>`;
+  });
+  app.innerHTML = h; window.scrollTo(0,0);
+}
+let SWR = null;
+function swOpen(id){
+  const p = SW.find(x=>x.id===id); SWR = {p, phase:'concept', tries:0, n:0, ok:0, max:4, streak:0};
+  document.body.classList.remove('dmode');
+  const c = p.concept;
+  app.innerHTML = `<button class="back" onclick="swList()">← 문제 목록</button>
+  <div class="small">수학 ${p.unit}단원 단원평가 ${p.no}번 · ${p.title}</div>
+  <div class="card" style="min-height:0;border-color:#e8590c">
+   <h2>🤔 왜 틀렸을까?</h2>
+   <div class="row" style="gap:12px;margin-bottom:8px"><span class="badge" style="background:#fff5f5;color:#e03131;font-size:16px">내가 쓴 답: ${p.mine}</span><span class="badge" style="background:#ebfbee;color:#2f9e44;font-size:16px">정답: ${p.right}</span></div>
+   <p style="margin:6px 0 0">${p.why}</p></div>
+  <div class="card" style="min-height:0;margin-top:12px">
+   <h2>📌 ${c.title}</h2><div class="fig">${c.fig()}</div><ul>${c.points.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  <div class="sticky center"><button class="btn p" style="font-size:19px;padding:12px 26px" onclick="swOrig()">알겠어요 → 똑같은 문제 다시 풀기</button></div>`;
+  window.scrollTo(0,0);
+}
+function swOrig(){ SWR.phase = 'orig'; SWR.it = Object.assign({}, SWR.p.orig); swShow(); }
+function swShow(){
+  document.body.classList.add('dmode');
+  const {p, it} = SWR; const orig = SWR.phase === 'orig';
+  const head = orig ? `<span class="again" style="background:#fff4e6">📄 시험지 ${p.no}번 — 똑같은 문제</span>` : `<span class="again" style="background:#e7f5ff;color:#1971c2">🔁 비슷한 문제 ${SWR.n+1} / ${SWR.max}</span>`;
+  let body = `<div class="dq">${it.q}</div>`;
+  if (it.box) body += `<div class="box" style="font-size:18px;line-height:1.9">${it.box}</div>`;
+  if (it.t === 'in'){
+    body += `<div class="row" style="margin-top:6px"><input class="t" id="swin" style="flex:1;font-size:22px;min-width:120px" ${it.num?'inputmode="numeric"':''} autocomplete="off" onkeydown="if(event.key==='Enter')swCheck()">${it.suf?`<b style="font-size:20px">${it.suf}</b>`:''}<button class="btn p" style="font-size:19px" onclick="swCheck()">확인</button></div>`;
+  } else {
+    if (!it.order) it.order = it.keep || orig ? it.ch.map((x,k)=>k) : shuffle(it.ch.map((x,k)=>k));
+    const cls = it.shapes ? 'swshape' : (it.ch.length <= 3 || it.ch.every(c=>String(c).length<6) ? 'two' : '');
+    body += `<div class="dch ${cls}">` + it.order.map((k,n) => `<button class="dbtn" id="sc${k}" onclick="swCheck(${k})"><span class="no">${CIRC[n]}</span> ${it.ch[k]}</button>`).join('') + `</div>`;
+  }
+  const inner = it.fig ? `<div class="dfig">${it.fig}</div><div class="dside">${body}</div>` : body;
+  app.innerHTML = `<div class="dtop"><button class="back" onclick="swList()">← 그만하기</button><span class="small">수학 ${p.unit}단원 ${p.no}번 · ${p.title}</span></div>
+  ${orig?'':`<div class="bar" style="margin:4px 0 8px"><i style="width:${SWR.n/SWR.max*100}%;background:#1971c2"></i></div>`}
+  <div class="dcard" style="border-color:${orig?'#e8590c':'#1971c2'}">${head}<div class="dbody${it.fig?' hasfig':''}">${inner}</div><div id="swfb"></div></div>`;
+  window.scrollTo(0,0);
+  const inp = document.getElementById('swin'); if (inp) setTimeout(()=>inp.focus(), 50);
+}
+function swNorm(s, suf){ s = String(s).replace(/\s+/g,'').replace(/[.。]$/,''); if (suf && s.endsWith(suf)) s = s.slice(0, -suf.length); return s; }
+function swCheck(v){
+  const it = SWR.it; if (it.done) return;
+  let ok, shown;
+  if (it.t === 'in'){ const val = swNorm(document.getElementById('swin').value, it.suf); if (!val) return; ok = it.a.some(a => swNorm(a, it.suf) === val); shown = it.a[0] + (it.suf||''); }
+  else { const as = Array.isArray(it.a) ? it.a : [it.a]; ok = as.includes(v); document.getElementById('sc'+v).classList.add(ok?'right':'wrong'); if (!ok) as.forEach(k => document.getElementById('sc'+k).classList.add('right')); shown = as.map(k=>CIRC[it.order.indexOf(k)]).join(', '); }
+  it.done = true; document.querySelectorAll('.dbtn').forEach(b => b.disabled = true); const inp = document.getElementById('swin'); if (inp){ inp.disabled = true; inp.style.borderColor = ok ? 'var(--ok)' : 'var(--no)'; }
+  const p = SWR.p; let fb;
+  if (SWR.phase === 'orig'){
+    SWR.tries++;
+    if (ok){ swSfx(true); fb = `<div class="dfb1"><div class="fb ok" style="font-size:20px;margin:0">정답! 👍 이번엔 맞혔어요</div><button class="btn p" onclick="swSim()">숫자 바꾼 비슷한 문제 →</button></div><div class="dexp">${it.exp}</div>`; }
+    else { swSfx(false); fb = `<div class="dfb1"><div class="fb no" style="font-size:20px;margin:0">아직이에요 — 정답은 ${shown}</div><button class="btn p" onclick="swOrig()">다시 풀어 볼게요</button><button class="btn" onclick="swOpen('${p.id}')">개념 다시 보기</button></div><div class="dexp">${it.exp}</div>`; }
+  } else {
+    SWR.n++; if (ok){ SWR.ok++; SWR.streak++; } else { SWR.streak = 0; if (SWR.max < 8) SWR.max++; }
+    grade(p.cid, ok, 'sw'); save(); swSfx(ok);
+    fb = `<div class="dfb1"><div class="fb ${ok?'ok':'no'}" style="font-size:20px;margin:0">${ok?'정답! 👍':'아쉬워요 — 정답은 '+shown}</div><button class="btn p" onclick="swSimNext()">${SWR.n>=SWR.max?'끝내기':'다음 문제 →'}</button>${ok?'':`<button class="btn" onclick="swPeek()">개념 보기</button>`}</div><div class="dexp">${it.exp}</div>${ok?'':'<div class="dkey">틀린 문제는 비슷한 문제가 한 번 더 나와요.</div>'}`;
+  }
+  document.getElementById('swfb').innerHTML = fb;
+}
+function swPeek(){ const c = SWR.p.concept; document.getElementById('swfb').insertAdjacentHTML('beforeend', `<div class="dkey"><b>${c.title}</b><ul style="margin:4px 0 0;padding-left:18px">${c.points.map(x=>`<li>${x}</li>`).join('')}</ul></div>`); }
+function swSim(){ SWR.phase = 'sim'; SWR.n = 0; SWR.ok = 0; SWR.max = 4; swSimNext(true); }
+function swSimNext(first){
+  if (!first && SWR.n >= SWR.max) return swEnd();
+  let it, k = 0; do { it = SWR.p.gen(); k++; } while (k < 10 && SWR.last && JSON.stringify([it.q,it.box,it.a]) === SWR.last);
+  SWR.last = JSON.stringify([it.q,it.box,it.a]); SWR.it = it; swShow();
+}
+function swEnd(){
+  const p = SWR.p; const good = SWR.ok >= SWR.n - 1;
+  S.sw[p.id] = {done:good || !!swStat(p).done, ok:SWR.ok, n:SWR.n, tries:SWR.tries, day:todayStr(), cnt:(swStat(p).cnt||0)+1}; save();
+  const next = SW.find(x => !swStat(x).done);
+  document.body.classList.remove('dmode');
+  app.innerHTML = `<button class="back" onclick="swList()">← 문제 목록</button><div class="card center" style="min-height:0"><h2>${good?'🎉 '+p.no+'번 다 잡았어요!':'💪 조금만 더!'}</h2>
+  <div class="score">${SWR.ok} / ${SWR.n}</div>
+  <p>${good?'비슷한 문제도 잘 풀었어요. 이 개념은 <b>오늘의 공부</b>에서 며칠 뒤 한 번 더 확인해요.':'틀린 비슷한 문제가 있었어요. 개념을 한 번 더 보고 다시 도전해요.'}</p>
+  <div class="row" style="justify-content:center">${good?(next?`<button class="btn p" style="background:#e8590c" onclick="swOpen('${next.id}')">다음 틀린 문제 (${next.no}번) →</button>`:'<b>4단원 틀린 문제 모두 끝! 🏆</b>'):`<button class="btn p" onclick="swOpen('${p.id}')">다시 도전</button>`}<button class="btn" onclick="home()">처음으로</button></div></div>`;
+  window.scrollTo(0,0);
+}
+let SWAC = null;
+function swSfx(ok){ try { SWAC = SWAC || new (window.AudioContext||window.webkitAudioContext)(); const t = SWAC.currentTime; const ns = ok ? [523,659,784] : [330,262];
+  ns.forEach((f,i) => { const o = SWAC.createOscillator(), g = SWAC.createGain(); o.type = ok?'triangle':'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t+i*.09); g.gain.exponentialRampToValueAtTime(.18, t+i*.09+.02); g.gain.exponentialRampToValueAtTime(.0001, t+i*.09+.22); o.connect(g); g.connect(SWAC.destination); o.start(t+i*.09); o.stop(t+i*.09+.25); }); } catch(e) {} }
+function swReport(){
+  return `<div class="panel"><h3 style="margin:0 0 6px">🎯 학교 단원평가 틀린 문제</h3>${SW_UNITS.map(u => `<div class="small" style="margin-top:4px"><b>${u.name}</b></div>` + SW.filter(p=>p.sid===u.sid&&p.unit===u.unit).map(p => { const s = swStat(p);
+    return `<div class="rrow">${p.no}번 ${p.title} — ${s.day?`${s.done?'✅':'🔁'} 똑같은 문제 ${s.tries}번 만에 · 비슷한 문제 ${s.ok}/${s.n} (${+s.day.slice(5,7)}월 ${+s.day.slice(8)}일)`:'<span class="small">아직</span>'}</div>`; }).join('')).join('')}</div>`;
+}
+
 window.addEventListener('hashchange', () => { if (location.hash === '#report') reportPage(); });
 
 if (location.hash === '#report') reportPage(); else home();
