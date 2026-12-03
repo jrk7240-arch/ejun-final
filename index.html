@@ -102,6 +102,7 @@ input.t,textarea{width:100%;font-size:17px;padding:8px 10px;border:2px solid #cc
  .wrap{max-width:1100px}
  .dbody.hasfig{flex-direction:row;align-items:flex-start}.dbody.hasfig .dfig{flex:1}.dbody.hasfig .dside{flex:1}
 }
+.mapart{margin:10px 0}.mapart>b{display:block;margin-bottom:4px}.fig img{background:#fff;border-radius:6px}
 /* ---- 학습지 인쇄 ---- */
 .ptool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .sheet{background:#fff;color:#000;border:1px solid #ccc;border-radius:6px;padding:14px 14px;font-size:15.5px;line-height:1.5}
@@ -211,6 +212,8 @@ function cardProgress(sid){
 // 회차: 저장은 내부 번호, 화면은 보이는 번호. 수학은 내부 4번(틀린 유형 모음)이 1회, 옛 1~3번이 2~4회(2026-12-02)
 function exVs(sid){ return sid === 'math' ? [4,1,2,3] : [1,2,3]; }
 function exNo(sid, v){ return exVs(sid).indexOf(+v) + 1; }
+// 작년 기말(내부 5번): 잠긴 last2025.json을 열쇠말로 풀어서 넣음(2026-12-03)
+function exName(sid, v){ return +v === 5 ? '작년 기말' : '모의고사 ' + exNo(sid, v) + '회'; }
 function examBest(sid){ return exVs(sid).map(v => S.exam[sid+'-'+v]); }
 
 // ---------------- 화면: 처음
@@ -236,7 +239,7 @@ function home(){
     h += `<button class="sub" style="border-color:${d.s.color}" onclick="subjectPage('${d.s.id}')">
       <div class="ic">${d.s.icon}</div><div class="nm" style="color:${d.s.color}">${d.s.name}</div>
       ${stBar(d.s.id)}<div class="small" style="margin-top:4px">${n.new===allConcepts(d.s.id).length?'진단 전':'통과·익힘 '+(n.pass+n.know)+' · 연습 '+n.prac+' · 약점 '+n.weak}</div>
-      <div class="small" style="margin-top:6px">모의고사 ${eb.map((x,i)=>(i+1)+'회 '+(x==null?'-':x+'점')).join(' · ')}</div></button>`;
+      <div class="small" style="margin-top:6px">모의고사 ${eb.map((x,i)=>(i+1)+'회 '+(x==null?'-':x+'점')).join(' · ')}<br>작년 기말 ${S.exam[d.s.id+'-5']==null?'-':S.exam[d.s.id+'-5']+'점'}</div></button>`;
   });
   h += `</div>${legend()}<div class="panel row" style="justify-content:space-between"><div><b>📝 오답 노트</b><div class="small">모의고사에서 틀린 문제를 다시 풀어요. 틀린 문제의 개념은 약점으로 들어가요.</div></div>
   <button class="btn p" onclick="wrongPage()">오답 노트 (${Object.values(S.wrong).reduce((a,b)=>a+b.length,0)}문제)</button></div>
@@ -270,6 +273,9 @@ function subjectPage(sid){
   h += `<div class="panel"><h3 style="margin:0 0 8px">✏️ 모의고사 (20문항 · 각 5점)</h3><div class="row">`;
   exVs(sid).forEach(v => { const b = S.exam[sid+'-'+v]; h += `<button class="btn p" style="background:${d.s.color}" onclick="examPage('${sid}',${v})">${exNo(sid,v)}회${b!=null?' <span class="badge" style="color:#222">'+b+'점</span>':''}</button>`; });
   h += `</div><div class="small" style="margin-top:6px">인쇄해서 풀고 싶으면 '시험지(인쇄용)' 폴더의 PDF를 쓰세요. 같은 문제예요.</div></div>`;
+  h += `<div class="panel"><h3 style="margin:0 0 8px">🏫 작년 기말 문제 (2025)</h3>` + (d.exams[5]
+    ? `<div class="row"><button class="btn p" style="background:${d.s.color}" onclick="examPage('${sid}',5)">작년 기말 풀기 (${d.exams[5].length}문항)${S.exam[sid+'-5']!=null?' <span class="badge" style="color:#222">'+S.exam[sid+'-5']+'점</span>':''}</button></div><div class="small" style="margin-top:6px">작년에 실제로 나온 문제예요. 올해 시험 범위에 맞는 문제만 있어요.</div>`
+    : `<div class="row"><input class="t" id="lykey" data-sid="${sid}" style="width:240px" placeholder="열쇠말" autocomplete="off" autocapitalize="off"><button class="btn p" onclick="lyOpen(document.getElementById('lykey').value)">🔓 열기</button></div><div class="small" id="lymsg" style="margin-top:6px">잠겨 있어요. 아빠에게 열쇠말을 받아 한 번만 넣으면 돼요.</div>`) + `</div>`;
   app.innerHTML = h; window.scrollTo(0,0);
 }
 
@@ -333,9 +339,10 @@ function oxPick(v){
 }
 
 // ---------------- 채점 도우미
-function norm(s){ return String(s).trim().replace(/<[^>]+>/g,'').replace(/\s+/g,'').replace(/[,，、·ㆍ]/g,'').replace(/[.。]$/,'').replace(/[()（）]/g,''); }
+function norm(s){ return String(s).trim().replace(/[㉠-㉭]/g, c => 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'[c.charCodeAt(0)-0x3260]).replace(/<[^>]+>/g,'').replace(/\s+/g,'').replace(/[,，、·ㆍ]/g,'').replace(/[.。]$/,'').replace(/[()（）]/g,''); }
 const SYM = /^[ㄱ-ㅎ㉠-㉭]+$/;
 function checkSA(q, val){
+  if (q.ord) { const o = x => norm(x).replace(/[^ㄱ-ㅎ]/g,''); return o(val) === o(q.a[0]); } // 순서대로 쓰는 문제
   let v = norm(val);
   if (!v) return false;
   return q.a.some(a => {
@@ -355,6 +362,10 @@ function qHTML(q, n, id){
   if (q.t === 'mc'){
     h += `<div class="ch">` + q.ch.map((c,k)=>`<div class="pickrow" id="l-${id}-${k}"><label class="nobtn"><input type="${q.multi?'checkbox':'radio'}" name="q-${id}" value="${k+1}" aria-label="${k+1}번 고르기" onchange="selMark('${id}')">${k+1}</label><span class="ct">${c}</span></div>`).join('') + `</div>`;
     if (q.multi) h += `<div class="small">답을 모두 고르세요.</div>`;
+  } else if (q.t === 'ma'){ // 답칸이 여러 개
+    h += q.parts.map((p,k) => `<div class="mapart"><b>${p.lab}</b>` + (p.ch
+      ? `<div class="ch">` + p.ch.map((c,j)=>`<div class="pickrow" id="l-${id}-p${k}-${j}"><label class="nobtn"><input type="radio" name="q-${id}-p${k}" value="${j+1}" aria-label="${j+1}번 고르기" onchange="selMark('${id}')">${j+1}</label><span class="ct">${c}</span></div>`).join('') + `</div>`
+      : `<input class="t" id="i-${id}-${k}" placeholder="답을 쓰세요${p.suf?' (단위: '+p.suf+')':''}" autocomplete="off">`) + `</div>`).join('');
   } else if (q.t === 'sa'){
     h += `<input class="t" id="i-${id}" placeholder="답을 쓰세요${q.suf?' (단위: '+q.suf+')':''}" autocomplete="off">`;
   } else {
@@ -364,7 +375,10 @@ function qHTML(q, n, id){
 }
 function selMark(id){ document.querySelectorAll(`[id^="l-${id}-"]`).forEach(l => l.classList.toggle('sel', l.querySelector('input').checked)); }
 function mcVal(id){ return [...document.querySelectorAll(`input[name="q-${id}"]:checked`)].map(x=>+x.value).sort(); }
+function maVal(q, id, k){ const e = q.parts[k].ch ? document.querySelector(`input[name="q-${id}-p${k}"]:checked`) : document.getElementById('i-'+id+'-'+k); return e ? e.value.trim() : ''; }
+function isBlank(q, id){ return q.t==='mc' ? !mcVal(id).length : q.t==='ma' ? q.parts.some((p,k)=>!maVal(q,id,k)) : !document.getElementById('i-'+id).value.trim(); }
 function gradeOne(q, id){
+  if (q.t === 'ma') return q.parts.every((p,k) => p.ch ? +maVal(q,id,k) === p.a : checkSA(p, maVal(q,id,k)));
   if (q.t === 'mc'){
     const v = mcVal(id); const ans = q.multi ? q.a.slice().sort() : [q.a];
     return v.length === ans.length && v.every((x,i)=>x===ans[i]);
@@ -373,6 +387,7 @@ function gradeOne(q, id){
   return null; // 서술형: 스스로 채점
 }
 function ansText(q){
+  if (q.t === 'ma') return q.parts.map(p => p.lab + ' → ' + (p.ch ? p.ch[p.a-1] : p.a[0] + (p.suf||''))).join(' / ');
   if (q.t === 'mc') return (q.multi ? q.a : [q.a]).map(x=>CIRC[x-1]).join(', ');
   const a = q.a[0]; return (q.t==='sa' && q.suf && !a.endsWith(q.suf)) ? a + q.suf : a;
 }
@@ -383,12 +398,12 @@ function examPage(sid, v){
   const d = sub(sid); const qs = d.exams[v];
   EX = {sid, v, qs, done:false, es:{}};
   let h = `<button class="back" onclick="subjectPage('${sid}')">← ${d.s.name}</button>
-  <header class="top"><h1 style="color:${d.s.color}">${d.s.name} 모의고사 ${exNo(sid,v)}회</h1></header>
-  <div class="small">20문항 · 각 5점 · 시간 40분 정도로 풀어 보세요. 다 풀면 맨 아래 [채점하기]를 누르세요.</div>${NOHINT}`;
+  <header class="top"><h1 style="color:${d.s.color}">${d.s.name} ${exName(sid,v)}</h1></header>
+  <div class="small">${qs.length}문항 · ${100%qs.length?'100점 만점으로 바꿔 계산':'각 '+100/qs.length+'점'} · 시간 40분 정도로 풀어 보세요. 다 풀면 맨 아래 [채점하기]를 누르세요.</div>${NOHINT}`;
   const seen = {}; let grp = null;
   qs.forEach((q, i) => {
     if (grp && q.pas !== grp){ h += '</div></div>'; grp = null; }
-    if (q.pas && !seen[q.pas]){ seen[q.pas]=1; const p = d.passages[q.pas]; const nums = qs.map((x,j)=>x.pas===q.pas?j+1:null).filter(x=>x); grp = q.pas; h += `<div class="pgrp"><div class="pas"><div class="pt">[${nums[0]}~${nums[nums.length-1]}] ${p.title}</div>${esc(p.text)}</div><div class="pqs">`; }
+    if (q.pas && !seen[q.pas]){ seen[q.pas]=1; const p = d.passages[q.pas]; const nums = qs.map((x,j)=>x.pas===q.pas?j+1:null).filter(x=>x); grp = q.pas; h += `<div class="pgrp"><div class="pas"><div class="pt">[${nums[0]}~${nums[nums.length-1]}] ${p.title}</div>${esc(p.text)}${p.fig?'<div class="fig">'+p.fig+'</div>':''}</div><div class="pqs">`; }
     h += `<div class="q" id="q-${i}" data-sid="${sid}">${qHTML(q, i+1, i)}</div>`;
   });
   if (grp) h += '</div></div>';
@@ -397,7 +412,7 @@ function examPage(sid, v){
 }
 function gradeExam(){
   if (EX.done) return;
-  const blank = EX.qs.filter((q,i)=> q.t==='mc' ? !mcVal(i).length : !document.getElementById('i-'+i).value.trim()).length;
+  const blank = EX.qs.filter((q,i)=>isBlank(q,i)).length;
   if (blank && !EX.warned){ EX.warned = true; $('#exbar').insertAdjacentHTML('afterbegin', `<div class="fb no">아직 안 푼 문제가 ${blank}개 있어요. 그래도 채점하려면 한 번 더 누르세요.</div>`); return; }
   EX.done = true;
   EX.qs.forEach((q,i) => {
@@ -419,7 +434,7 @@ function esMark(i, ok){ EX.es[i] = ok; const b = document.getElementById('q-'+i)
 function updateScore(){
   const pending = EX.qs.filter((q,i)=>EX.es[i]===undefined).length;
   const right = Object.values(EX.es).filter(x=>x).length;
-  const sc = right*5;
+  const sc = Math.round(right*100/EX.qs.length);
   const d = sub(EX.sid);
   $('#exbar').innerHTML = pending ? `<div class="fb">서술형 ${pending}문제는 예시 답을 보고 직접 맞았는지 눌러 주세요. (지금까지 ${sc}점)</div>`
     : `<div class="score">${sc}점</div><div class="row" style="justify-content:center"><button class="btn" onclick="examPage('${EX.sid}',${EX.v})">다시 풀기</button><button class="btn p" onclick="subjectPage('${EX.sid}')">과목으로</button><button class="btn" onclick="wrongPage('${EX.sid}')">오답 노트</button></div>`;
@@ -442,10 +457,10 @@ function wrongPage(only){
     if (!list.length) return; any = true;
     h += `<h2 style="color:${d.s.color}">${d.s.icon} ${d.s.name} (${list.length})</h2>`;
     list.forEach(id => {
-      const [v,i] = id.split('-').map(Number); const q = d.exams[v][i]; if (!q) return;
+      const [v,i] = id.split('-').map(Number); const q = (d.exams[v]||[])[i]; if (!q) return;
       const wid = d.s.id+'_'+v+'_'+i;
-      const p = q.pas ? `<div class="pas"><div class="pt">${d.passages[q.pas].title}</div>${esc(d.passages[q.pas].text)}</div>` : '';
-      h += `<div class="q" id="q-${wid}" data-sid="${d.s.id}"><div class="small">${exNo(d.s.id,v)}회 ${i+1}번 · ${q.u}단원${TAG[d.s.id+'|'+v+'|'+i]?' · '+conc(TAG[d.s.id+'|'+v+'|'+i]).c.title:''}</div>${p}${qHTML(q, '', wid)}
+      const p = q.pas ? `<div class="pas"><div class="pt">${d.passages[q.pas].title}</div>${esc(d.passages[q.pas].text)}${d.passages[q.pas].fig?'<div class="fig">'+d.passages[q.pas].fig+'</div>':''}</div>` : '';
+      h += `<div class="q" id="q-${wid}" data-sid="${d.s.id}"><div class="small">${exName(d.s.id,v)} ${i+1}번 · ${q.u}단원${TAG[d.s.id+'|'+v+'|'+i]?' · '+conc(TAG[d.s.id+'|'+v+'|'+i]).c.title:''}</div>${p}${qHTML(q, '', wid)}
       <button class="btn s p" style="margin-top:6px" onclick="retry('${d.s.id}',${v},${i})">확인</button></div>`;
     });
   });
@@ -1403,8 +1418,8 @@ function syClean(x){
   const C = new Set(allConcepts()), CID = {test:id => C.has(id)}, SWID = {test:id => SW.some(p => p.id === id)};
   each('cards', CID, (id,v) => { if (v) o.cards[id] = true; });
   each('ox', /^(kor|math|soc|sci)-\d$/, (id,v) => { o.ox[id] = num(v); });
-  each('exam', /^(kor|math|soc|sci)-[1234]$/, (id,v) => { o.exam[id] = num(v); });
-  each('wrong', /^(kor|math|soc|sci)$/, (id,v) => { if (Array.isArray(v)) o.wrong[id] = v.filter(t => /^[1234]-1?\d$/.test(t)); });
+  each('exam', /^(kor|math|soc|sci)-[1-5]$/, (id,v) => { o.exam[id] = num(v); });
+  each('wrong', /^(kor|math|soc|sci)$/, (id,v) => { if (Array.isArray(v)) o.wrong[id] = v.filter(t => /^[1-5]-[12]?\d$/.test(t)); });
   each('m', CID, (id,v) => { const n = {st:ST[v.st] ? v.st : 'new'}; ['ok','r','w','wr'].forEach(k => n[k] = num(v[k])); if (v.ex) n.ex = num(v.ex); if (v.help) n.help = true; ['due','day','fin','helpDay'].forEach(k => { if (day(v[k])) n[k] = v[k]; }); o.m[id] = n; });
   each('log', /^\d{4}-\d\d-\d\d$/, (id,v) => { if (num(v.n)) o.log[id] = {n:num(v.n), ok:num(v.ok)}; });
   each('sw', SWID, (id,v) => { const n = {done:!!v.done, day:day(v.day)}; ['ok','n','tries','cnt'].forEach(k => n[k] = num(v[k])); if (v.paper) n.paper = true; o.sw[id] = n; });
@@ -1457,6 +1472,31 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.syHook = syLater;
 
 window.addEventListener('hashchange', () => { if (location.hash === '#report') reportPage(); });
+
+// ================= 작년 기말 (잠금 풀기) =================
+const LYK = 'ujun42_last';
+async function lyOpen(key){
+  const say = t => { const e = document.getElementById('lymsg'); if (e) e.textContent = t; };
+  key = String(key||'').replace(/\s+/g,'').toLowerCase(); if (!key) return false;
+  say('여는 중…'); let j;
+  try { const r = await fetch('last2025.json'); if (!r.ok) throw 0; j = await r.json(); } catch(e) { say('인터넷이 안 돼서 못 열었어요. 다시 눌러 주세요.'); return false; }
+  try {
+    const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const k0 = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey']);
+    const k = await crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', salt:b(j.s), iterations:300000}, k0, {name:'AES-GCM', length:256}, false, ['decrypt']);
+    const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(j.i)}, k, b(j.d))));
+    DATA.forEach(d => { d.exams[5] = o.q[d.s.id]; Object.assign(d.passages, o.pas[d.s.id]); });
+    Object.assign(TAG, o.tag);
+  } catch(e) { say('열쇠말이 달라요. 다시 확인해 주세요.'); return false; }
+  try { localStorage.setItem(LYK, key); } catch(e) {}
+  const e = document.getElementById('lykey'); if (e) subjectPage(e.dataset.sid);
+  return true;
+}
+{ // 주소 끝에 #key=열쇠말 을 붙여 열면 한 번에 풀림. 다음부터는 이 기기에 남은 열쇠말로 자동
+  let key = null; const m = location.hash.match(/^#key=([a-z0-9]+)$/i);
+  if (m) { key = m[1]; history.replaceState(null, '', location.pathname); } else try { key = localStorage.getItem(LYK); } catch(e) {}
+  if (key) lyOpen(key);
+}
 
 if (location.hash === '#report') reportPage(); else home();
 sySync();
