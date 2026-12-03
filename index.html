@@ -85,6 +85,22 @@ input.t,textarea{width:100%;font-size:17px;padding:8px 10px;border:2px solid #cc
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--sub);margin:8px 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .today{background:#fff;border:3px solid var(--acc);border-radius:18px;padding:14px 16px;margin-bottom:14px}
 .today .big2{font-size:21px;font-weight:900}
+.plan{background:#1f1d2a;color:#f3f0ff;border-radius:18px;padding:14px 16px;margin-bottom:14px}
+.plan .rk{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.plan .rk .ins{font-size:30px;line-height:1}.plan .rk b{font-size:22px}
+.plan .rbar{height:10px;background:#3b3850;border-radius:9px;overflow:hidden;flex:1;min-width:120px}.plan .rbar i{display:block;height:100%;background:#ffd43b}
+.plan .rsub{font-size:13px;color:#c9c3e6}
+.plan ol{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.plan li{display:flex;align-items:center;gap:10px;background:#2c2940;border-radius:12px;padding:8px 10px;min-height:56px}
+.plan li .ck{width:30px;height:30px;border-radius:50%;border:2px solid #8f88b8;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.plan li.ok .ck{background:#2f9e44;border-color:#2f9e44;color:#fff}.plan li.ok .tx{color:#a9a3c9;text-decoration:line-through}
+.plan li .tx{flex:1;min-width:0;font-weight:bold}.plan li .tx small{display:block;font-weight:normal;color:#c9c3e6}
+.plan li .btn{min-height:48px;white-space:nowrap}
+@media (orientation:portrait) and (min-width:700px){
+ body.dmode .dq{font-size:25px}body.dmode .dbtn{font-size:22px;min-height:76px}
+ body.dmode .ox2 .dbtn{font-size:60px;min-height:150px}body.dmode .dexp,body.dmode .dkey{font-size:19px}
+ body.dmode .dcard{min-height:calc(100dvh - 90px)}
+}
 .dmode .wrap{padding-top:6px;padding-bottom:10px}
 .dmode .dcard{padding:10px 14px}.dmode .dq{margin:4px 0 0;font-size:19px}.dmode .dbtn{padding:9px 12px;min-height:46px}
 .dmode .dexp{margin-top:2px}.dmode .dkey{margin-top:5px;padding:6px 10px}
@@ -216,17 +232,68 @@ function exNo(sid, v){ return exVs(sid).indexOf(+v) + 1; }
 function exName(sid, v){ return +v === 5 ? '작년 기말' : '모의고사 ' + exNo(sid, v) + '회'; }
 function examBest(sid){ return exVs(sid).map(v => S.exam[sid+'-'+v]); }
 
+// ---------------- 오늘의 작전: 계급 + 시험까지 하루 계획 (2026-12-03)
+const DIAG_BY = '2026-12-07';   // 이날까지 네 과목 진단을 나눠서 끝냄
+const RANKS = [[0,'이병','▬'],[30,'일병','▬▬'],[100,'상병','▬▬▬'],[200,'병장','▬▬▬▬'],[350,'하사','▲'],[550,'중사','▲▲'],[800,'상사','▲▲▲'],[1100,'원사','★']];
+function rankOf(){
+  const ok = Object.values(S.log).reduce((a,l)=>a+(l.ok||0),0); let k = 0;
+  RANKS.forEach((r,i)=>{ if (ok >= r[0]) k = i; });
+  const nx = RANKS[k+1]; return {ok, r:RANKS[k], nx, pct: nx ? Math.round((ok-RANKS[k][0])*100/(nx[0]-RANKS[k][0])) : 100};
+}
+function daysBetween(a, b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+function nextExam(){ // 아직 덜 푼 과목의 안 푼 회차부터
+  let best = null;
+  DATA.forEach(d => exVs(d.s.id).forEach(v => { if (!d.exams || !d.exams[v]) return; const sc = S.exam[d.s.id+'-'+v];
+    const key = (sc==null?0:1000+sc) + exVs(d.s.id).filter(x=>S.exam[d.s.id+'-'+x]!=null).length*10;
+    if (!best || key < best.key) best = {sid:d.s.id, v, key, name:d.s.name+' '+exName(d.s.id, v)}; }));
+  return best;
+}
+function planItems(){
+  const T = todayStr(), l = S.log[T] || {}, out = [], toExam = daysBetween(T, EXAM_DATE);
+  if (toExam < 0) return out;
+  const nd = notDiagnosed();
+  if (nd.length){
+    const left = allConcepts().filter(c => stOf(c) === 'new').length, doneT = l.dg || 0;
+    const days = Math.max(1, daysBetween(T, DIAG_BY) + 1), quota = T > DIAG_BY ? Math.min(left + doneT, doneT + 20) : Math.ceil((left + doneT) / days);
+    const d0 = nd[0];
+    out.push({ok: doneT >= quota, t:`진단 ${quota}개념`, s:`오늘 ${Math.min(doneT,quota)}/${quota} · ${d0.s.name}부터 · 남은 개념 ${left}개`, go:`startDiag('${d0.s.id}')`, b:'진단'});
+  }
+  const dl = dueList().all.length, dy = l.dy || 0;
+  if (dl || dy) out.push({ok: !dl || dy >= DAILY_MAX, t:'오늘의 공부', s:`약점·연습 문제 ${Math.min(dy,DAILY_MAX)}/${DAILY_MAX}` + (dl?` · 남은 개념 ${dl}개`:' · 다 했어요'), go:'startDaily()', b:'공부'});
+  const swLeft = SW.filter(p => !swStat(p).done);
+  if (swLeft.length) out.push({ok:false, t:'학교 단원평가 틀린 문제', s:`남은 문제 ${swLeft.length}개 — 오늘 3개만 잡아도 좋아요`, go:`swOpen('${swLeft[0].id}')`, b:'잡기'});
+  if (T >= FINAL_FROM && toExam >= 1){
+    const ne = nextExam();
+    if (ne) out.push({ok:(l.ex||0) >= 1, t:'모의고사 1회', s:(l.ex?'오늘 '+l.ex+'회 풀었어요':'추천: '+ne.name), go:`examPage('${ne.sid}',${ne.v})`, b:'풀기'});
+  }
+  const wn = Object.values(S.wrong).reduce((a,b)=>a+b.length,0);
+  if (toExam <= 1 && wn) out.push({ok:false, t:'오답 노트 마지막 점검', s:`틀렸던 모의고사 문제 ${wn}개`, go:'wrongPage()', b:'오답'});
+  return out;
+}
+function planCard(){
+  const R = rankOf(), it = planItems(), T = todayStr(), toExam = daysBetween(T, EXAM_DATE);
+  let h = `<div class="plan"><div class="rk"><span class="ins" aria-hidden="true">🎖️</span><div><b>${R.r[1]}</b> <span style="color:#ffd43b;letter-spacing:2px">${R.r[2]}</span><div class="rsub">맞힌 문제 ${R.ok}개${R.nx?` · ${R.nx[1]}까지 ${R.nx[0]-R.ok}개`:' · 최고 계급!'}</div></div><div class="rbar"><i style="width:${R.pct}%"></i></div></div>`;
+  if (toExam === 0) h += `<div style="margin-top:10px;font-weight:bold">오늘은 시험 날! 차분하게, 문제를 끝까지 읽고 풀자. 💪</div>`;
+  else if (it.length){
+    const done = it.filter(x=>x.ok).length;
+    h += `<div style="margin-top:10px;font-weight:bold">📋 오늘의 작전 ${done}/${it.length}${done===it.length?' — 작전 완료! 🎉':''}</div><ol>` +
+      it.map((x,i)=>`<li class="${x.ok?'ok':''}"><span class="ck">${x.ok?'✓':i+1}</span><span class="tx">${x.t}<small>${x.s}</small></span>${x.ok?'':`<button class="btn p" onclick="${x.go}">${x.b} ▶</button>`}</li>`).join('') + `</ol>`;
+  }
+  return h + `</div>`;
+}
+function nextBtn(){ const x = planItems().find(y => !y.ok); return x ? `<button class="btn p" style="font-size:18px" onclick="${x.go}">다음: ${x.t} ▶</button>` : ''; }
+
 // ---------------- 화면: 처음
 function home(){
   if (location.hash === '#report') history.replaceState(null,'',location.pathname);
   const dl = dueList(); const nd = notDiagnosed(); const T = todayStr(); const l = S.log[T];
   let h = `<header class="top"><h1>📚 의준이의 기말 공부방</h1></header>
   <div class="dday"><div><div class="small">2학기 기말정기시험 12월 11일(금)</div><div class="big">${dday()}</div></div>
-  <div style="flex:1;min-width:200px"><b>공부 순서</b><div class="steps"><span>① 과목별 진단 (한 번)</span><span>② 오늘의 공부 (매일)</span><span>③ 모의고사</span><span>④ 오답 노트</span></div></div></div>`;
+  <div style="flex:1;min-width:200px"><b>공부 순서</b><div class="steps"><span>① 과목별 진단 (한 번)</span><span>② 오늘의 공부 (매일)</span><span>③ 모의고사</span><span>④ 오답 노트</span></div></div></div>` + planCard();
   if (nd.length){
     h += `<div class="today"><div class="big2">🔍 먼저 진단부터!</div><div class="small">아는 개념은 넘어가고, 모르는 개념만 골라 연습하려고 과목마다 한 번씩 진단해요.</div><div class="row" style="margin-top:8px">${nd.map(d=>{const n=allConcepts(d.s.id); const left=n.filter(c=>stOf(c)==='new').length; return `<button class="btn p" style="background:${d.s.color}" onclick="startDiag('${d.s.id}')">${d.s.icon} ${d.s.name} 진단 ${left<n.length?'이어서 ('+(n.length-left)+'/'+n.length+')':'('+n.length+'개념)'}</button>`;}).join('')}</div></div>`;
   }
-  if (dl.all.length){
+  if (dl.all.length && !planItems().some(x => x.t === '오늘의 공부')){
     h += `<div class="today"><div class="big2">💪 오늘의 공부</div><div class="small">약점 ${dl.weak.length}개 · 연습 중 ${dl.prac.length}개 · 다시 확인 ${dl.chk.length}개 → 오늘 최대 ${DAILY_MAX}문제${l?' · 오늘 푼 문제 '+l.n+'개':''}</div>
     <div class="row" style="margin-top:8px"><button class="btn p" style="font-size:19px;padding:12px 26px" onclick="startDaily()">시작하기</button></div></div>`;
   } else if (!nd.length){
@@ -442,7 +509,7 @@ function updateScore(){
     const k = EX.sid+'-'+EX.v; if (S.exam[k]==null || sc > S.exam[k]) S.exam[k] = sc;
     const w = new Set(S.wrong[EX.sid] || []);
     EX.qs.forEach((q,i)=>{ const id = EX.v+'-'+i; if (EX.es[i]) w.delete(id); else { w.add(id); examWrong(EX.sid, EX.v, i); } });
-    S.wrong[EX.sid] = [...w]; save();
+    S.wrong[EX.sid] = [...w]; logAdd('ex'); save();
   }
 }
 
@@ -599,6 +666,7 @@ function allConcepts(sid){ const out=[]; DATA.forEach(d => { if (sid && d.s.id!=
 function M(cid){ if (!S.m[cid]) S.m[cid] = {st:'new', ok:0, r:0, w:0, wr:0}; return S.m[cid]; }
 function stOf(cid){ return (S.m[cid]||{}).st || 'new'; }
 function logAns(ok){ const t = todayStr(); const l = S.log[t] || (S.log[t] = {n:0, ok:0}); l.n++; if (ok) l.ok++; }
+function logAdd(k){ const t = todayStr(); const l = S.log[t] || (S.log[t] = {n:0, ok:0}); l[k] = (l[k]||0) + 1; }
 function rnd(n){ return Math.floor(Math.random()*n); }
 function pickOne(a){ return a[rnd(a.length)]; }
 
@@ -689,7 +757,7 @@ function drPick(v){
   document.querySelectorAll('.dbtn').forEach(b => b.disabled = true);
   if (it.t === 'mc'){ document.getElementById('dc0').classList.add('right'); if (!ok) document.getElementById('dc'+v).classList.add('wrong'); }
   else { const bs = document.querySelectorAll('.ox2 .dbtn'); bs[it.a?0:1].classList.add('right'); if (!ok) bs[it.a?1:0].classList.add('wrong'); }
-  grade(cid, ok, DR.mode); save();
+  grade(cid, ok, DR.mode); if (DR.mode === 'daily') logAdd('dy'); save();
   let fb = `<div class="dfb1"><div class="fb ${ok?'ok':'no'}" style="font-size:20px;margin:0">${ok?'정답! 👍':'아쉬워요 — 정답은 '+(it.t==='ox'?(it.a?'⭕':'❌'):CIRC[it.order.indexOf(0)])}</div><button class="btn p" onclick="drNext(${ok})">다음 →</button>${!ok?`<button class="btn" onclick="openCard('${cid}',true)">카드 다시 보기</button>`:''}</div>`;
   if (it.exp) fb += `<div class="dexp">${it.exp}</div>`;
   if (!ok) fb += `<div class="dkey">📌 <b>핵심</b> ${c.points[0]}</div>`;
@@ -718,10 +786,19 @@ function diagNext(ok){
   if (ok && DR.step === 1){ DR.step = 2; DR.cur = {cid, it:nextItem(cid, DR.cur.it.t)}; return drShow(); }
   if (ok){ m.st = 'pass'; m.due = null; }
   else { m.st = 'weak'; m.ok = 0; m.due = T; }
-  m.day = T; save();
-  DR.pos++; DR.step = 1;
+  m.day = T; logAdd('dg'); save();
+  DR.pos++; DR.step = 1; DR.did = (DR.did||0) + 1;
   if (DR.pos >= DR.list.length) return diagEnd();
+  if (DR.did % 10 === 0) return diagBreak();
   DR.cur = {cid:DR.list[DR.pos], it:nextItem(DR.list[DR.pos])}; drShow();
+}
+// 진단은 10개념마다 쉬는 화면(이어서 하면 남은 개념부터)
+function diagBreak(){
+  const d = sub(DR.sid); const left = DR.list.length - DR.pos;
+  app.innerHTML = `<div class="card center" style="min-height:0"><h2>${d.s.icon} ${d.s.name} 진단 ${DR.did}개 끝! 🎖️</h2>
+  <p style="font-size:19px">남은 개념 <b>${left}개</b>. 잠깐 쉬었다 해도 돼요. 다음에 누르면 여기서부터 이어져요.</p>
+  <div class="row" style="justify-content:center;margin-top:12px"><button class="btn p" style="background:${d.s.color};font-size:19px;padding:12px 26px" onclick="DR.cur={cid:DR.list[DR.pos],it:nextItem(DR.list[DR.pos])};drShow()">계속하기 ▶</button><button class="btn" onclick="home()">쉬고 처음으로</button></div></div>`;
+  window.scrollTo(0,0);
 }
 function diagEnd(){
   const d = sub(DR.sid); const cs = allConcepts(DR.sid);
@@ -730,7 +807,7 @@ function diagEnd(){
   <p style="font-size:20px">통과 <b style="color:#2f9e44">${pass.length}개</b> · 약점 <b style="color:#e03131">${weak.length}개</b></p>
   <p>${weak.length?'통과한 개념은 넘어가고, 약점만 <b>오늘의 공부</b>에서 비슷한 문제로 연습해요.':'모두 통과! 시험 직전에 한 번 더 확인해요. 🎉'}</p>
   ${weak.length?`<div class="chips" style="justify-content:center">${weak.map(c=>chip(c)).join('')}</div>`:''}
-  <div class="row" style="justify-content:center;margin-top:12px">${weak.length?`<button class="btn p" onclick="startDaily('${DR.sid}')">약점 연습 시작</button>`:''}<button class="btn" onclick="home()">처음으로</button></div></div>`;
+  <div class="row" style="justify-content:center;margin-top:12px">${nextBtn()}<button class="btn" onclick="home()">처음으로</button></div></div>`;
   window.scrollTo(0,0);
 }
 
@@ -767,7 +844,7 @@ function dailyEnd(){
   ${up.length?`<p><b>좋아진 개념</b></p><div class="chips" style="justify-content:center">${up.map(c=>chip(c)).join('')}</div>`:''}
   ${still.length?`<p><b>내일 다시 볼 개념</b></p><div class="chips" style="justify-content:center">${still.map(c=>chip(c)).join('')}</div>`:''}
   <p class="small">${rest?'남은 개념은 내일 이어서 해요. 오늘은 여기까지!':'오늘 할 일은 다 했어요.'}</p>
-  <div class="row" style="justify-content:center"><button class="btn p" onclick="home()">처음으로</button></div></div>`;
+  <div class="row" style="justify-content:center">${nextBtn()}<button class="btn" onclick="home()">처음으로</button></div></div>`;
   window.scrollTo(0,0);
 }
 function dailyEmpty(sid){
@@ -789,7 +866,7 @@ function legend(){ return `<div class="legend">${['pass','know','prac','weak','n
 // ---------- 아빠 보기
 function reportPage(){
   let h = `<button class="back" onclick="location.hash='';home()">← 처음으로</button><header class="top"><h1>📊 의준이 약점 지도</h1></header>
-  <div class="small">시험 ${dday()} · 기록은 이 태블릿(브라우저)에 저장돼요.</div>${legend()}`;
+  <div class="small">시험 ${dday()} · 기록은 태블릿과 구글 드라이브에 함께 저장돼요.</div>${legend()}`;
   const helps = [], tops = [];
   DATA.forEach(d => {
     const n = stCount(d.s.id); const cs = allConcepts(d.s.id);
@@ -1421,7 +1498,7 @@ function syClean(x){
   each('exam', /^(kor|math|soc|sci)-[1-5]$/, (id,v) => { o.exam[id] = num(v); });
   each('wrong', /^(kor|math|soc|sci)$/, (id,v) => { if (Array.isArray(v)) o.wrong[id] = v.filter(t => /^[1-5]-[12]?\d$/.test(t)); });
   each('m', CID, (id,v) => { const n = {st:ST[v.st] ? v.st : 'new'}; ['ok','r','w','wr'].forEach(k => n[k] = num(v[k])); if (v.ex) n.ex = num(v.ex); if (v.help) n.help = true; ['due','day','fin','helpDay'].forEach(k => { if (day(v[k])) n[k] = v[k]; }); o.m[id] = n; });
-  each('log', /^\d{4}-\d\d-\d\d$/, (id,v) => { if (num(v.n)) o.log[id] = {n:num(v.n), ok:num(v.ok)}; });
+  each('log', /^\d{4}-\d\d-\d\d$/, (id,v) => { if (num(v.n) || num(v.ex)) { const n = {n:num(v.n), ok:num(v.ok)}; ['dg','dy','ex'].forEach(k => { if (num(v[k])) n[k] = num(v[k]); }); o.log[id] = n; } });
   each('sw', SWID, (id,v) => { const n = {done:!!v.done, day:day(v.day)}; ['ok','n','tries','cnt'].forEach(k => n[k] = num(v[k])); if (v.paper) n.paper = true; o.sw[id] = n; });
   each('swSeed', SWID, id => { o.swSeed[id] = 1; });
   o.ts = num(x.ts); return o;
@@ -1434,7 +1511,7 @@ function syMerge(a, b){
   ['ox','exam'].forEach(k => Object.keys(b[k]).forEach(id => { if (!(o[k][id] >= b[k][id])) o[k][id] = b[k][id]; }));
   Object.keys(b.wrong).forEach(id => { if (!o.wrong[id]) o.wrong[id] = b.wrong[id]; });
   Object.keys(b.m).forEach(id => { if (!o.m[id] || cnt(b.m[id]) > cnt(o.m[id])) o.m[id] = b.m[id]; });
-  Object.keys(b.log).forEach(id => { if (!o.log[id] || b.log[id].n > o.log[id].n) o.log[id] = b.log[id]; });
+  Object.keys(b.log).forEach(id => { const x = o.log[id], y = b.log[id]; if (!x) { o.log[id] = y; return; } const z = y.n > x.n ? Object.assign({}, y) : Object.assign({}, x); ['dg','dy','ex'].forEach(k => { const m = Math.max(x[k]||0, y[k]||0); if (m) z[k] = m; }); o.log[id] = z; });
   Object.keys(b.sw).forEach(id => { if (!o.sw[id] || (b.sw[id].cnt||0) > (o.sw[id].cnt||0)) o.sw[id] = b.sw[id]; });
   return o;
 }
