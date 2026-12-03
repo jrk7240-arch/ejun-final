@@ -243,14 +243,15 @@ function rankOf(){
 function daysBetween(a, b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
 function nextExam(){ // 아직 덜 푼 과목의 안 푼 회차부터
   let best = null;
-  DATA.forEach(d => exVs(d.s.id).forEach(v => { if (!d.exams || !d.exams[v]) return; const sc = S.exam[d.s.id+'-'+v];
-    const key = (sc==null?0:1000+sc) + exVs(d.s.id).filter(x=>S.exam[d.s.id+'-'+x]!=null).length*10;
+  DATA.forEach(d => exVs(d.s.id).concat(5).forEach(v => { if (!d.exams || !d.exams[v]) return; const sc = S.exam[d.s.id+'-'+v];
+    const key = (sc==null?0:1000+sc) + exVs(d.s.id).concat(5).filter(x=>S.exam[d.s.id+'-'+x]!=null).length*10;
     if (!best || key < best.key) best = {sid:d.s.id, v, key, name:d.s.name+' '+exName(d.s.id, v)}; }));
   return best;
 }
 function planItems(){
   const T = todayStr(), l = S.log[T] || {}, out = [], toExam = daysBetween(T, EXAM_DATE);
   if (toExam < 0) return out;
+  const dn = drfNow(); if (dn) out.push({ok:false, t:'풀던 모의고사 이어서', s:sub(dn[0]).s.name+' '+exName(dn[0], dn[1])+' · 쓴 답이 남아 있어요', go:`examPage('${dn[0]}',${dn[1]})`, b:'이어서'});
   const nd = notDiagnosed();
   if (nd.length){
     const left = allConcepts().filter(c => stOf(c) === 'new').length, doneT = l.dg || 0;
@@ -261,7 +262,8 @@ function planItems(){
   const dl = dueList().all.length, dy = l.dy || 0;
   if (dl || dy) out.push({ok: !dl || dy >= DAILY_MAX, t:'오늘의 공부', s:`약점·연습 문제 ${Math.min(dy,DAILY_MAX)}/${DAILY_MAX}` + (dl?` · 남은 개념 ${dl}개`:' · 다 했어요'), go:'startDaily()', b:'공부'});
   const swLeft = SW.filter(p => !swStat(p).done);
-  if (swLeft.length) out.push({ok:false, t:'학교 단원평가 틀린 문제', s:`남은 문제 ${swLeft.length}개 — 오늘 3개만 잡아도 좋아요`, go:`swOpen('${swLeft[0].id}')`, b:'잡기'});
+  const swT = SW.filter(p => swStat(p).done && swStat(p).day === T).length;
+  if (swLeft.length || swT) out.push({ok:!swLeft.length || swT >= 3, t:'학교 단원평가 틀린 문제 3개', s:`오늘 ${swT}개 잡음 · 남은 문제 ${swLeft.length}개`, go:swLeft.length?`swOpen('${swLeft[0].id}')`:'swList()', b:'잡기'});
   if (T >= FINAL_FROM && toExam >= 1){
     const ne = nextExam();
     if (ne) out.push({ok:(l.ex||0) >= 1, t:'모의고사 1회', s:(l.ex?'오늘 '+l.ex+'회 풀었어요':'추천: '+ne.name), go:`examPage('${ne.sid}',${ne.v})`, b:'풀기'});
@@ -461,12 +463,37 @@ function ansText(q){
 
 // ---------------- 모의고사
 let EX = null;
+// 풀던 답은 이 기기에 바로 저장(나가거나 앱이 꺼져도 이어서 풀기). 채점이 끝나면 지움 (2026-12-03)
+const DRK = 'ujun42_draft', EXMIN = 40;
+let DRAFT = {}; try { DRAFT = JSON.parse(localStorage.getItem(DRK)) || {}; } catch(e) {}
+function drfKeep(){ try { localStorage.setItem(DRK, JSON.stringify(DRAFT)); } catch(e) {} }
+function drfOn(){ return EX && !EX.done && document.getElementById('exinfo'); }
+function drfSave(){
+  if (!drfOn()) return; const a = {};
+  app.querySelectorAll('.q input,.q textarea').forEach(x => { if (x.type === 'radio' || x.type === 'checkbox'){ if (x.checked) a[x.name+'|'+x.value] = 1; } else if (x.value) a[x.id] = x.value; });
+  const k = EX.sid+'-'+EX.v; if (Object.keys(a).length) DRAFT[k] = {a, sec:EX.sec}; else delete DRAFT[k]; drfKeep(); exInfo();
+}
+function drfLoad(){
+  const o = DRAFT[EX.sid+'-'+EX.v]; if (!o) return; EX.sec = o.sec || 0;
+  app.querySelectorAll('.q input,.q textarea').forEach(x => { if (x.type === 'radio' || x.type === 'checkbox'){ if (o.a[x.name+'|'+x.value]){ x.checked = true; const l = x.closest('.pickrow'); if (l) l.classList.add('sel'); } } else if (o.a[x.id] != null) x.value = o.a[x.id]; });
+}
+function drfDrop(k){ delete DRAFT[k]; drfKeep(); }
+function drfNow(){ return Object.keys(DRAFT).map(k => k.split('-')).filter(([s,v]) => sub(s) && (sub(s).exams||{})[v])[0]; }
+function exRestart(){ if (confirm('지금까지 쓴 답을 지우고 처음부터 풀까요?')){ drfDrop(EX.sid+'-'+EX.v); examPage(EX.sid, EX.v); } }
+function exInfo(){
+  const e = document.getElementById('exinfo'); if (!e) return; const n = EX.qs.filter((q,i)=>!isBlank(q,i)).length, left = EXMIN - Math.floor(EX.sec/60);
+  e.textContent = `푼 문제 ${n}/${EX.qs.length} · ` + (left > 0 ? `남은 시간 ${left}분` : `${EXMIN}분이 지났어요. 마저 풀고 채점해요`);
+}
+function exGo(i){ document.getElementById('q-'+i).scrollIntoView({block:'center'}); }
+app.addEventListener('input', drfSave); app.addEventListener('change', drfSave);
+setInterval(() => { if (!drfOn() || document.visibilityState !== 'visible') return; EX.sec++; if (EX.sec % 15 === 0 && DRAFT[EX.sid+'-'+EX.v]){ DRAFT[EX.sid+'-'+EX.v].sec = EX.sec; drfKeep(); } if (EX.sec % 60 === 0) exInfo(); }, 1000);
+
 function examPage(sid, v){
-  const d = sub(sid); const qs = d.exams[v];
-  EX = {sid, v, qs, done:false, es:{}};
+  const d = sub(sid); const qs = d.exams[v]; const dr = DRAFT[sid+'-'+v];
+  EX = {sid, v, qs, done:false, es:{}, sec:0, cnt:{}, best:S.exam[sid+'-'+v]};
   let h = `<button class="back" onclick="subjectPage('${sid}')">← ${d.s.name}</button>
   <header class="top"><h1 style="color:${d.s.color}">${d.s.name} ${exName(sid,v)}</h1></header>
-  <div class="small">${qs.length}문항 · ${100%qs.length?'100점 만점으로 바꿔 계산':'각 '+100/qs.length+'점'} · 시간 40분 정도로 풀어 보세요. 다 풀면 맨 아래 [채점하기]를 누르세요.</div>${NOHINT}`;
+  <div class="small">${qs.length}문항 · ${100%qs.length?'100점 만점으로 바꿔 계산':'각 '+100/qs.length+'점'} · 시간 40분 정도로 풀어 보세요. 다 풀면 맨 아래 [채점하기]를 누르세요.</div>${dr?`<div class="tip row" style="justify-content:space-between;margin:8px 0"><b>지난번에 풀던 답을 그대로 가져왔어요.</b><button class="btn s" onclick="exRestart()">처음부터 풀기</button></div>`:''}${NOHINT}`;
   const seen = {}; let grp = null;
   qs.forEach((q, i) => {
     if (grp && q.pas !== grp){ h += '</div></div>'; grp = null; }
@@ -474,14 +501,14 @@ function examPage(sid, v){
     h += `<div class="q" id="q-${i}" data-sid="${sid}">${qHTML(q, i+1, i)}</div>`;
   });
   if (grp) h += '</div></div>';
-  h += `<div class="sticky center" id="exbar"><button class="btn p" style="font-size:19px;padding:12px 30px;background:${d.s.color}" onclick="gradeExam()">채점하기</button></div>`;
-  app.innerHTML = h; window.scrollTo(0,0);
+  h += `<div class="sticky center" id="exbar"><div class="small" id="exinfo" style="margin-bottom:4px"></div><button class="btn p" style="font-size:19px;padding:12px 30px;background:${d.s.color}" onclick="gradeExam()">채점하기</button></div>`;
+  app.innerHTML = h; window.scrollTo(0,0); drfLoad(); exInfo();
 }
 function gradeExam(){
   if (EX.done) return;
-  const blank = EX.qs.filter((q,i)=>isBlank(q,i)).length;
-  if (blank && !EX.warned){ EX.warned = true; $('#exbar').insertAdjacentHTML('afterbegin', `<div class="fb no">아직 안 푼 문제가 ${blank}개 있어요. 그래도 채점하려면 한 번 더 누르세요.</div>`); return; }
-  EX.done = true;
+  const bl = EX.qs.map((q,i)=>isBlank(q,i)?i:-1).filter(i=>i>=0), blank = bl.length;
+  if (blank && !EX.warned){ EX.warned = true; $('#exbar').insertAdjacentHTML('afterbegin', `<div class="fb no">아직 안 푼 문제가 ${blank}개 있어요. 번호를 누르면 그 문제로 가요. 그래도 채점하려면 [채점하기]를 한 번 더 누르세요.</div><div class="row" style="justify-content:center;margin:6px 0">${bl.slice(0,10).map(i=>`<button class="btn s" style="min-width:48px;min-height:48px" onclick="exGo(${i})">${i+1}</button>`).join('')}${blank>10?'<span class="small">…</span>':''}</div>`); return; }
+  drfSave(); EX.done = true;
   EX.qs.forEach((q,i) => {
     const r = gradeOne(q, i); const box = document.getElementById('q-'+i);
     document.querySelectorAll(`#q-${i} input, #q-${i} textarea`).forEach(x=>x.disabled=true);
@@ -499,6 +526,7 @@ function gradeExam(){
 }
 function esMark(i, ok){ EX.es[i] = ok; const b = document.getElementById('q-'+i); b.classList.remove('right','wrong'); b.classList.add(ok?'right':'wrong'); updateScore(); }
 function updateScore(){
+  const old = document.getElementById('exbad'); if (old) old.remove();
   const pending = EX.qs.filter((q,i)=>EX.es[i]===undefined).length;
   const right = Object.values(EX.es).filter(x=>x).length;
   const sc = Math.round(right*100/EX.qs.length);
@@ -506,10 +534,12 @@ function updateScore(){
   $('#exbar').innerHTML = pending ? `<div class="fb">서술형 ${pending}문제는 예시 답을 보고 직접 맞았는지 눌러 주세요. (지금까지 ${sc}점)</div>`
     : `<div class="score">${sc}점</div><div class="row" style="justify-content:center"><button class="btn" onclick="examPage('${EX.sid}',${EX.v})">다시 풀기</button><button class="btn p" onclick="subjectPage('${EX.sid}')">과목으로</button><button class="btn" onclick="wrongPage('${EX.sid}')">오답 노트</button></div>`;
   if (!pending){
-    const k = EX.sid+'-'+EX.v; if (S.exam[k]==null || sc > S.exam[k]) S.exam[k] = sc;
+    const k = EX.sid+'-'+EX.v; S.exam[k] = EX.best == null ? sc : Math.max(EX.best, sc); drfDrop(k);
     const w = new Set(S.wrong[EX.sid] || []);
-    EX.qs.forEach((q,i)=>{ const id = EX.v+'-'+i; if (EX.es[i]) w.delete(id); else { w.add(id); examWrong(EX.sid, EX.v, i); } });
-    S.wrong[EX.sid] = [...w]; logAdd('ex'); save();
+    EX.qs.forEach((q,i)=>{ const id = EX.v+'-'+i; if (EX.es[i]) w.delete(id); else { w.add(id); if (!EX.cnt[i]){ EX.cnt[i] = 1; examWrong(EX.sid, EX.v, i); } } });
+    S.wrong[EX.sid] = [...w]; if (!EX.logged){ EX.logged = true; logAdd('ex'); } save();
+    const bad = [...new Set(EX.qs.map((q,i)=>EX.es[i]?null:TAG[EX.sid+'|'+EX.v+'|'+i]).filter(Boolean))];
+    if (bad.length) $('#exbar').insertAdjacentHTML('beforebegin', `<div class="panel" id="exbad"><b>📌 틀린 문제의 개념 ${bad.length}개</b><div class="small">누르면 개념 카드가 열려요.</div><div class="chips">${bad.map(chip).join('')}</div></div>`);
   }
 }
 
@@ -540,7 +570,10 @@ function retry(sid, v, i){
   if (q.t === 'es'){
     r.innerHTML = `<div class="res"><b>예시 답:</b> ${q.a[0]}<div class="row" style="margin-top:6px"><button class="btn s" onclick="clearWrong('${sid}',${v},${i})">맞았어요(목록에서 빼기)</button></div></div>`; return;
   }
-  const ok = gradeOne(q, wid);
+  if (isBlank(q, wid)){ r.innerHTML = '<div class="fb no">답을 먼저 써 주세요.</div>'; return; }
+  const ok = gradeOne(q, wid), t = r._t = (r._t||0) + (ok?0:1), tag = TAG[sid+'|'+v+'|'+i];
+  if (ok && t >= 2){ r.innerHTML = `<div class="res"><b>⭕ 맞아요.</b> 정답을 보고 푼 문제라 목록에 남겨 둘게요. 다음에 오답 노트를 열어 혼자 풀면 빠져요.</div>`; return; }
+  if (!ok && t === 1){ r.innerHTML = `<div class="res"><b>❌ 아직이에요. 한 번 더 풀어 봐요.</b>${tag?`<br><span class="small">힌트 · ${conc(tag).c.points[0]}</span>`:''}</div>`; return; }
   r.innerHTML = `<div class="res"><b>${ok?'⭕ 정답! 오답 노트에서 뺐어요.':'❌ 다시 생각해 봐요. 정답: '+ansText(q)}</b><br><span class="small">${q.exp||''}</span></div>`;
   if (ok) clearWrong(sid, v, i, true);
 }
@@ -879,9 +912,10 @@ function reportPage(){
   tops.sort((a,b) => S.m[b].w - S.m[a].w);
   h += `<div class="panel"><h3 style="margin:0 0 6px">🔥 많이 틀린 개념 TOP 5</h3>${tops.length?tops.slice(0,5).map((c,k)=>{const {d,c:cd}=conc(c);return `<div class="rrow">${k+1}. <b style="color:${d.s.color}">${d.s.name}</b> ${cd.title} <span class="small">틀림 ${S.m[c].w}번 · 맞힘 ${S.m[c].r}번${S.m[c].ex?' · 모의고사에서 '+S.m[c].ex+'번':''}</span></div>`;}).join(''):'<div class="small">아직 없어요.</div>'}</div>`;
   h += `<div class="panel"><h3 style="margin:0 0 6px">🙋 도움이 필요한 개념</h3><div class="small">같은 개념을 3번 연속 틀린 것이에요. 아빠가 같이 카드를 읽어 주세요.</div>${helps.length?`<div class="chips">${helps.map(chip).join('')}</div>`:'<div class="small" style="margin-top:4px">없어요. 👍</div>'}</div>`;
+  h += `<div class="panel"><h3 style="margin:0 0 6px">✏️ 모의고사 최고 점수</h3>${DATA.map(d=>`<div class="rrow"><b style="color:${d.s.color}">${d.s.name}</b> ${exVs(d.s.id).concat(5).map(v=>{const x=S.exam[d.s.id+'-'+v];return (v===5?'작년 기말':exNo(d.s.id,v)+'회')+' '+(x==null?'-':x+'점');}).join(' · ')}${(S.wrong[d.s.id]||[]).length?` · 오답 ${S.wrong[d.s.id].length}문제`:''}</div>`).join('')}</div>`;
   h += swReport();
   const days = Object.keys(S.log).sort().reverse().slice(0,14);
-  h += `<div class="panel"><h3 style="margin:0 0 6px">📅 날짜별 공부</h3>${days.length?days.map(t=>{const l=S.log[t];return `<div class="rrow">${+t.slice(5,7)}월 ${+t.slice(8)}일 · ${l.n}문제 · 맞힘 ${Math.round(l.ok/l.n*100)}%</div>`;}).join(''):'<div class="small">아직 기록이 없어요.</div>'}</div>`;
+  h += `<div class="panel"><h3 style="margin:0 0 6px">📅 날짜별 공부</h3>${days.length?days.map(t=>{const l=S.log[t];return `<div class="rrow">${+t.slice(5,7)}월 ${+t.slice(8)}일 · ${l.n}문제${l.n?` · 맞힘 ${Math.round(l.ok/l.n*100)}%`:''}${l.dg?` · 진단 ${l.dg}개념`:''}${l.ex?` · 모의고사 ${l.ex}회`:''}</div>`;}).join(''):'<div class="small">아직 기록이 없어요.</div>'}</div>`;
   app.innerHTML = h; window.scrollTo(0,0);
 }
 // ================= 학교 단원평가 틀린 문제 다시 잡기 (개념 → 똑같은 문제 → 숫자 바꾼 비슷한 문제) =================
@@ -1523,7 +1557,7 @@ async function syCall(fn, a){
 }
 function syTake(s){ // 서버 기록을 지금 기록에 합침. 화면이 첫 화면이면 새로 그림
   if (!s) return; const me = syClean(S), n = syMerge(me, syClean(s)); if (syStr(n) === syStr(me)) return;
-  Object.keys(n).forEach(k => { S[k] = n[k]; }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+  Object.keys(n.m).forEach(id => { const o = S.m[id]; if (o && o.seen) n.m[id].seen = o.seen; }); Object.keys(n).forEach(k => { S[k] = n[k]; }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
   if (location.hash === '#report') reportPage(); else if (app.querySelector('.dday')) { const y = scrollY; home(); window.scrollTo(0, y); }
 }
 async function sySync(){
