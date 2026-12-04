@@ -889,7 +889,7 @@ function dailyEmpty(sid){
 }
 
 // ---------- 개념 칩·약점 지도
-function chip(cid){ const {c} = conc(cid); const s = stOf(cid); return `<button class="cchip" style="border-color:${ST[s][1]};color:${ST[s][1]}" onclick="openCard('${cid}')">${c.title}</button>`; }
+function chip(cid){ const {c} = conc(cid); const s = stOf(cid); return `<button class="cchip" style="border-color:${ST[s][1]};color:${s==='new'?'#666':ST[s][1]}" onclick="openCard('${cid}')">${c.title}</button>`; }
 function stBar(sid){
   const cs = allConcepts(sid); const n = {}; cs.forEach(c => { const s = stOf(c); n[s] = (n[s]||0)+1; });
   return `<div class="stbar">${['pass','know','prac','weak','new'].filter(s=>n[s]).map(s=>`<i style="flex:${n[s]};background:${ST[s][1]}" title="${ST[s][0]} ${n[s]}"></i>`).join('')}</div>`;
