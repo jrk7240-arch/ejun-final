@@ -232,7 +232,7 @@ function exVs(sid){ return sid === 'math' ? [4,1,2,3,6] : [1,2,3]; }
 function exNo(sid, v){ return exVs(sid).indexOf(+v) + 1; }
 // 국어 2·3회: 열쇠말로 kor23.json을 풀어 바꿔 넣음. 풀리기 전엔 잠금(2026-12-07)
 // 2·3회를 교과서 평가 문항으로 바꾼 과목 목록. 과목을 더하면 <과목>23.json(같은 열쇠말)을 올리고 여기에 이름을 넣음(2026-12-07)
-const X23 = ['kor'];
+const X23 = ['kor','soc'];
 const K23 = {};
 function k23Lock(sid, v){ return X23.includes(sid) && (v === 2 || v === 3) && !K23[sid]; }
 // 작년 기말(내부 5번): 잠긴 last2025.json을 열쇠말로 풀어서 넣음(2026-12-03)
