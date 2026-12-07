@@ -229,6 +229,9 @@ function cardProgress(sid){
 // 회차: 저장은 내부 번호, 화면은 보이는 번호. 수학은 내부 4번(틀린 유형 모음)이 1회, 옛 1~3번이 2~4회(2026-12-02)
 function exVs(sid){ return sid === 'math' ? [4,1,2,3] : [1,2,3]; }
 function exNo(sid, v){ return exVs(sid).indexOf(+v) + 1; }
+// 국어 2·3회: 열쇠말로 kor23.json을 풀어 바꿔 넣음. 풀리기 전엔 잠금(2026-12-07)
+let K23 = false;
+function k23Lock(sid, v){ return sid === 'kor' && (v === 2 || v === 3) && !K23; }
 // 작년 기말(내부 5번): 잠긴 last2025.json을 열쇠말로 풀어서 넣음(2026-12-03)
 function exName(sid, v){ return +v === 5 ? '작년 기말' : '모의고사 ' + exNo(sid, v) + '회'; }
 function examBest(sid){ return exVs(sid).map(v => S.exam[sid+'-'+v]); }
@@ -244,7 +247,7 @@ function rankOf(){
 function daysBetween(a, b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
 function nextExam(){ // 아직 덜 푼 과목의 안 푼 회차부터
   let best = null;
-  DATA.forEach(d => exVs(d.s.id).concat(5).forEach(v => { if (!d.exams || !d.exams[v]) return; const sc = S.exam[d.s.id+'-'+v];
+  DATA.forEach(d => exVs(d.s.id).concat(5).forEach(v => { if (!d.exams || !d.exams[v] || k23Lock(d.s.id, v)) return; const sc = S.exam[d.s.id+'-'+v];
     const key = (sc==null?0:1000+sc) + exVs(d.s.id).concat(5).filter(x=>S.exam[d.s.id+'-'+x]!=null).length*10;
     if (!best || key < best.key) best = {sid:d.s.id, v, key, name:d.s.name+' '+exName(d.s.id, v)}; }));
   return best;
@@ -341,8 +344,9 @@ function subjectPage(sid){
       <div class="chips">${u.cards.map((c,i)=>chip(sid+'-'+u.no+'-'+i)).join('')}</div></div>`;
   });
   h += `<div class="panel"><h3 style="margin:0 0 8px">✏️ 모의고사 (20문항 · 각 5점)</h3><div class="row">`;
-  exVs(sid).forEach(v => { const b = S.exam[sid+'-'+v]; h += `<button class="btn p" style="background:${d.s.color}" onclick="examPage('${sid}',${v})">${exNo(sid,v)}회${b!=null?' <span class="badge" style="color:#222">'+b+'점</span>':''}</button>`; });
-  h += `</div><div class="small" style="margin-top:6px">인쇄해서 풀고 싶으면 '시험지(인쇄용)' 폴더의 PDF를 쓰세요. 같은 문제예요.</div></div>`;
+  exVs(sid).forEach(v => { const b = S.exam[sid+'-'+v]; const lk = k23Lock(sid, v);
+    h += `<button class="btn p" style="background:${d.s.color}${lk?';opacity:.55':''}" onclick="${lk?"document.getElementById('lykey').focus()":`examPage('${sid}',${v})`}">${lk?'🔒 ':''}${exNo(sid,v)}회${b!=null?' <span class="badge" style="color:#222">'+b+'점</span>':''}</button>`; });
+  h += `</div><div class="small" style="margin-top:6px">${sid==='kor'?'2·3회는 교과서 단원평가에서 어려운 문제만 골랐어요. 열쇠말을 넣으면 열려요.':"인쇄해서 풀고 싶으면 '시험지(인쇄용)' 폴더의 PDF를 쓰세요. 같은 문제예요."}</div></div>`;
   h += `<div class="panel"><h3 style="margin:0 0 8px">🏫 작년 기말 문제 (2025)</h3>` + (d.exams[5]
     ? `<div class="row"><button class="btn p" style="background:${d.s.color}" onclick="examPage('${sid}',5)">작년 기말 풀기 (${d.exams[5].length}문항)${S.exam[sid+'-5']!=null?' <span class="badge" style="color:#222">'+S.exam[sid+'-5']+'점</span>':''}</button></div><div class="small" style="margin-top:6px">작년에 실제로 나온 문제예요. 올해 시험 범위에 맞는 문제만 있어요.</div>`
     : `<div class="row"><input class="t" id="lykey" data-sid="${sid}" style="width:240px" placeholder="열쇠말" autocomplete="off" autocapitalize="off"><button class="btn p" onclick="lyOpen(document.getElementById('lykey').value)">🔓 열기</button></div><div class="small" id="lymsg" style="margin-top:6px">잠겨 있어요. 아빠에게 열쇠말을 받아 한 번만 넣으면 돼요.</div>`) + `</div>`;
@@ -1600,6 +1604,16 @@ async function lyOpen(key){
     DATA.forEach(d => { d.exams[5] = o.q[d.s.id]; Object.assign(d.passages, o.pas[d.s.id]); });
     Object.assign(TAG, o.tag);
   } catch(e) { say('열쇠말이 달라요. 다시 확인해 주세요.'); return false; }
+  try { // 국어 2·3회 새 문제(같은 열쇠말)
+    const r2 = await fetch('kor23.json', {cache:'no-cache'}); if (!r2.ok) throw 0; const j2 = await r2.json();
+    const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const k0 = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey']);
+    const k = await crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', salt:b(j2.s), iterations:300000}, k0, {name:'AES-GCM', length:256}, false, ['decrypt']);
+    const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b(j2.i)}, k, b(j2.d))));
+    const d = sub('kor'); d.exams[2] = o.q['2']; d.exams[3] = o.q['3']; Object.assign(d.passages, o.pas); Object.assign(TAG, o.tag);
+    try { if (localStorage.getItem('ujun42_k23') !== o.id){ delete DRAFT['kor-2']; delete DRAFT['kor-3']; drfKeep(); localStorage.setItem('ujun42_k23', o.id); } } catch(e) {} // 옛 문제로 풀던 답은 지움(한 번만)
+    K23 = true;
+  } catch(e) {}
   try { localStorage.setItem(LYK, key); } catch(e) {}
   const e = document.getElementById('lykey'); if (e) subjectPage(e.dataset.sid);
   return true;
