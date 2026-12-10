@@ -601,16 +601,18 @@ function retry(sid, v, i){
   }
   if (isBlank(q, wid)){ r.innerHTML = '<div class="fb no">답을 먼저 써 주세요.</div>'; return; }
   // 12-10: 정답은 보여 주지 않음. 틀리면 힌트를 한 단계씩(핵심 → 다음 핵심 → 개념 카드·아빠), 맞히면 풀이
+  // 12-10: 오답 노트에서 틀린 횟수(w)와 몇 번째에 맞혔는지(ok)를 기록에 남김 → 아빠 보기
+  S.wr = S.wr || {}; const wr = S.wr[sid+'|'+v+'|'+i] = S.wr[sid+'|'+v+'|'+i] || {w:0, ok:0}; wr.day = todayStr();
   const ok = gradeOne(q, wid), tag = TAG[sid+'|'+v+'|'+i], pts = tag ? conc(tag).c.points : [];
   if (ok){
-    const t = r._t || 0;
+    const t = r._t || 0; wr.ok = t + 1; save();
     r.innerHTML = t >= 2
       ? `<div class="res"><b>⭕ 맞았어요!</b> 여러 번 만에 맞혀서 한 번 더 풀게 목록에 남겨 둘게요.<br><span class="small">${q.exp||''}</span></div>`
       : `<div class="res"><b>⭕ 정답! 오답 노트에서 뺐어요.</b><br><span class="small">${q.exp||''}</span></div>`;
     if (t < 2) clearWrong(sid, v, i, true);
     return;
   }
-  const t = r._t = (r._t||0) + 1;
+  const t = r._t = (r._t||0) + 1; wr.w++; wr.ok = 0; save();
   const hs = (q.hint ? [q.hint] : []).concat(pts); // 문제에 맞춘 힌트가 있으면 먼저
   const hint = t <= 2 && hs[t-1] ? (t === 1 ? '힌트 · ' : '힌트 2 · ') + hs[t-1] : '';
   r.innerHTML = `<div class="res"><b>❌ 아직이에요. ${t >= 3 ? '개념 카드를 읽거나 아빠랑 같이 풀어 봐요.' : '다시 생각해서 풀어 봐요.'}</b>${hint?`<br><span class="small">${hint}</span>`:''}${tag && t >= 2 ? `<div class="row" style="margin-top:6px"><button class="btn s" onclick="openCard('${tag}')">📖 개념 카드 보기</button></div>`:''}</div>`;
@@ -957,6 +959,10 @@ function reportPage(){
   h += swReport();
   // 12-10: 의준이 화면에서는 정답을 안 보여 주므로, 설명해 줄 때 쓰는 오답 노트 정답을 아빠 보기에 접어 둠
   const wl = []; DATA.forEach(d => (S.wrong[d.s.id]||[]).slice().sort().forEach(id => { const [v,i] = id.split('-').map(Number); const q = wq(d.s.id, v, i); if (q) wl.push(`<div class="rrow"><b style="color:${d.s.color}">${d.s.name}</b> ${exName(d.s.id,v)} ${i+1}번 · ${String(q.q).replace(/<[^>]+>/g,'')}<br><b>정답 ${ansText(q)}</b> <span class="small">${q.exp||''}</span></div>`); }));
+  const wrs = Object.keys(S.wr||{}).sort((a,b) => (S.wr[b].day||'').localeCompare(S.wr[a].day||'')).map(k => { const [sid,v,i] = k.split('|'), d = sub(sid), x = S.wr[k]; if (!d) return '';
+    const st = x.ok ? (x.ok === 1 ? '<b style="color:#2f9e44">한 번에 맞힘</b>' : `<b style="color:#f08c00">${x.ok}번째에 맞힘</b>`) : '<b style="color:#e03131">아직 못 맞힘</b>';
+    return `<div class="rrow"><b style="color:${d.s.color}">${d.s.name}</b> ${exName(sid,v)} ${+i+1}번 · ${st} <span class="small">오답 노트에서 틀린 횟수 ${x.w}번${x.day?' · '+(+x.day.slice(5,7))+'월 '+(+x.day.slice(8))+'일':''}</span></div>`; }).join('');
+  h += `<div class="panel"><h3 style="margin:0 0 6px">📝 오답 노트 다시 풀기 기록</h3><div class="small" style="margin-bottom:4px">오답 노트에서 몇 번 틀리고 몇 번째에 맞혔는지예요. (12월 10일 밤부터 기록)</div>${wrs || '<div class="small">아직 기록이 없어요.</div>'}</div>`;
   h += `<div class="panel"><details><summary><b>🔑 오답 노트 정답 (아빠용 · ${wl.length}문제)</b> <span class="small">설명해 줄 때만 펼치기</span></summary>${wl.join('')||'<div class="small">오답 노트가 비어 있어요.</div>'}</details></div>`;
   const days = Object.keys(S.log).sort().reverse().slice(0,14);
   h += `<div class="panel"><h3 style="margin:0 0 6px">📅 날짜별 공부</h3>${days.length?days.map(t=>{const l=S.log[t];return `<div class="rrow">${+t.slice(5,7)}월 ${+t.slice(8)}일 · ${l.n}문제${l.n?` · 맞힘 ${Math.round(l.ok/l.n*100)}%`:''}${l.dg?` · 진단 ${l.dg}개념`:''}${l.ex?` · 모의고사 ${l.ex}회`:''}</div>`;}).join(''):'<div class="small">아직 기록이 없어요.</div>'}</div>`;
@@ -1567,14 +1573,15 @@ const SYNC_URL = 'https://script.google.com/macros/s/AKfycbxMfZbHi56Kh1U2o7Bpacq
 const SY = {rev:null, busy:false, again:false, timer:0, msg:'기록을 구글 드라이브에 연결하는 중…'};
 // 받은 기록은 정해진 모양(과목-단원-번호, 숫자, 날짜)만 받아들임
 function syClean(x){
-  const o = {cards:{}, ox:{}, exam:{}, wrong:{}, m:{}, log:{}, sw:{}, swSeed:{}, ts:0}; if (!x || typeof x !== 'object') return o;
+  const o = {cards:{}, ox:{}, exam:{}, wrong:{}, m:{}, log:{}, sw:{}, swSeed:{}, wr:{}, ts:0}; if (!x || typeof x !== 'object') return o;
   const num = v => typeof v === 'number' && isFinite(v) ? v : 0, day = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : undefined;
   const each = (k, re, f) => Object.keys(x[k] && typeof x[k] === 'object' ? x[k] : {}).forEach(id => { if (re.test(id) && x[k][id] != null) f(id, x[k][id]); });
   const C = new Set(allConcepts()), CID = {test:id => C.has(id)}, SWID = {test:id => SW.some(p => p.id === id)};
   each('cards', CID, (id,v) => { if (v) o.cards[id] = true; });
   each('ox', /^(kor|math|soc|sci)-\d$/, (id,v) => { o.ox[id] = num(v); });
-  each('exam', /^(kor|math|soc|sci)-[1-6]$/, (id,v) => { o.exam[id] = num(v); });
-  each('wrong', /^(kor|math|soc|sci)$/, (id,v) => { if (Array.isArray(v)) o.wrong[id] = v.filter(t => /^[1-6]-[12]?\d$/.test(t)); });
+  each('exam', /^(kor|math|soc|sci)-[1-9]$/, (id,v) => { o.exam[id] = num(v); });
+  each('wrong', /^(kor|math|soc|sci)$/, (id,v) => { if (Array.isArray(v)) o.wrong[id] = v.filter(t => /^[1-9]-[12]?\d$/.test(t)); });
+  each('wr', /^(kor|math|soc|sci)\|\d\|\d+$/, (id,v) => { const n = {w:num(v.w), ok:num(v.ok)}; if (day(v.day)) n.day = v.day; o.wr[id] = n; });
   each('m', CID, (id,v) => { const n = {st:ST[v.st] ? v.st : 'new'}; ['ok','r','w','wr'].forEach(k => n[k] = num(v[k])); if (v.ex) n.ex = num(v.ex); if (v.help) n.help = true; ['due','day','fin','helpDay'].forEach(k => { if (day(v[k])) n[k] = v[k]; }); o.m[id] = n; });
   each('log', /^\d{4}-\d\d-\d\d$/, (id,v) => { if (num(v.n) || num(v.ex)) { const n = {n:num(v.n), ok:num(v.ok)}; ['dg','dy','ex'].forEach(k => { if (num(v[k])) n[k] = num(v[k]); }); o.log[id] = n; } });
   each('sw', SWID, (id,v) => { const n = {done:!!v.done, day:day(v.day)}; ['ok','n','tries','cnt'].forEach(k => n[k] = num(v[k])); if (v.paper) n.paper = true; o.sw[id] = n; });
@@ -1591,6 +1598,7 @@ function syMerge(a, b){
   Object.keys(b.m).forEach(id => { if (!o.m[id] || cnt(b.m[id]) > cnt(o.m[id])) o.m[id] = b.m[id]; });
   Object.keys(b.log).forEach(id => { const x = o.log[id], y = b.log[id]; if (!x) { o.log[id] = y; return; } const z = y.n > x.n ? Object.assign({}, y) : Object.assign({}, x); ['dg','dy','ex'].forEach(k => { const m = Math.max(x[k]||0, y[k]||0); if (m) z[k] = m; }); o.log[id] = z; });
   Object.keys(b.sw).forEach(id => { if (!o.sw[id] || (b.sw[id].cnt||0) > (o.sw[id].cnt||0)) o.sw[id] = b.sw[id]; });
+  const wc = x => (x.w||0) + (x.ok?1:0); Object.keys(b.wr||{}).forEach(id => { if (!o.wr[id] || wc(b.wr[id]) > wc(o.wr[id])) o.wr[id] = b.wr[id]; });
   return o;
 }
 const syStr = x => JSON.stringify(x, (k,v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((r,i) => (r[i] = v[i], r), {}) : v);
