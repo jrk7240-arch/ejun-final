@@ -170,16 +170,16 @@ canvas.ink{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
  #pentool small{font-size:11px;font-weight:bold;line-height:1.15}
  body.ink .wrap{padding-left:76px}
  .inkhost button:disabled,.inkhost input:disabled,.inkhost textarea:disabled{pointer-events:none}
- .haspad > .pad{display:block;position:relative;border:2px solid #cfd8e3;border-radius:14px;margin-top:10px;min-height:max(var(--need,0px),630px,var(--base,0px));background-color:#fff;background-image:linear-gradient(#e9eff6 1px,transparent 1px),linear-gradient(90deg,#e9eff6 1px,transparent 1px);background-size:28px 28px}
- .pad::before{content:"✏️ 연습장 (아래로 길어요 — 손가락으로 내려서 계속 쓰기)";position:absolute;left:10px;top:4px;font-size:12px;color:#9aa5b1}
- .dcard.haspad > .pad{min-height:max(var(--need,0px),114vh)}
+ .haspad > .pad{display:block;position:relative;border:2px solid #cfd8e3;border-radius:14px;margin-top:10px;min-height:max(var(--need,0px),420px,var(--base,0px));background-color:#fff;background-image:linear-gradient(#e9eff6 1px,transparent 1px),linear-gradient(90deg,#e9eff6 1px,transparent 1px);background-size:28px 28px}
+ .pad::before{content:"✏️ 연습장";position:absolute;left:10px;top:4px;font-size:12px;color:#9aa5b1}
+ .dcard.haspad > .pad{min-height:max(var(--need,0px),38vh)}
 }
 @media (orientation:landscape) and (min-width:900px){
  .wrap{max-width:1240px}
  .haspad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:stretch}
  .haspad > .qmain{min-width:0}
  .haspad > .pad{margin-top:0}
- .dcard.haspad > .pad{min-height:max(var(--need,0px),calc(3 * (100vh - 96px)))}
+ .dcard.haspad > .pad{min-height:max(var(--need,0px),calc(100vh - 96px))}
  .haspad > .qmain{position:sticky;top:8px;align-self:start}
  .haspad .dbody.hasfig{flex-direction:column;align-items:stretch}.haspad .dbody.hasfig .dfig,.haspad .dbody.hasfig .dside{flex:none}
  .haspad .dfig svg{max-height:34vh}
@@ -1695,12 +1695,12 @@ sySync();
     paintBar();
   }
   new MutationObserver(setup).observe(app, {childList:true});
-  // 연습장 크기 3배(12-10): 가로 화면에서는 옆 문제 높이의 3배까지 늘림(최대 화면 3장)
+  // 연습장 크기(12-10): 세로 420px, 가로 화면은 옆 문제 높이의 2배(최소 420px, 화면 한 장까지 — 내리지 않고 씀)
   const LAND = matchMedia('(orientation:landscape) and (min-width:900px)');
   function padBase(){
     app.querySelectorAll('.haspad:not(.dcard)').forEach(q => {
       const m = q.querySelector(':scope > .qmain'), p = q.querySelector(':scope > .pad');
-      if (m && p) p.style.setProperty('--base', LAND.matches ? Math.round(Math.min(3*m.offsetHeight, 3*(innerHeight-96)))+'px' : '0px');
+      if (m && p) p.style.setProperty('--base', LAND.matches ? Math.round(Math.min(Math.max(2*m.offsetHeight, 420), innerHeight-96))+'px' : '0px');
     });
   }
   addEventListener('resize', () => { longPas(); padBase(); });
