@@ -571,3 +571,14 @@ li:first-child>.u-row{border-top:0}
 .u-tbl{margin-top:12px}
 .u-row:disabled{opacity:1;color:inherit}
 .u-ov .box img{display:block;margin:0 auto 10px}
+
+/* 12-21 가로 화면: 문제 칸이 내용 높이만큼만 그려져 왼쪽 아래가 비던 것 → 문제 칸을 화면 아래까지 늘리고, 보기는 남는 자리만큼 키우되(한 줄 최대 120px, 줄 수 --r1/--r2는 gb.js ansHTML) 칸 아래쪽에 모음. 문제와 보기 사이는 문제 옆 필기 자리 */
+@media (orientation:landscape) and (min-width:700px){
+ .g-game>.g-q{align-self:stretch}
+ .g-q:not(.u-sq) .g-ans{flex:1 0 auto;justify-content:flex-end}
+ .g-q:not(.u-sq) .g-picks{--r:var(--r1,4);flex:1 1 auto;grid-auto-rows:minmax(min-content,1fr);max-height:calc(var(--r) * 128px)}
+ .g-q:not(.u-sq) .g-picks.c2{--r:var(--r2,2)}
+}
+@media (orientation:landscape) and (min-width:700px) and (max-height:640px){
+ .g-q:not(.u-sq) .g-picks{--r:var(--r2,2)}
+}
