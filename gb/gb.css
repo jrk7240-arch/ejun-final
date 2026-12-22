@@ -582,3 +582,66 @@ li:first-child>.u-row{border-top:0}
 @media (orientation:landscape) and (min-width:700px) and (max-height:640px){
  .g-q:not(.u-sq) .g-picks{--r:var(--r2,2)}
 }
+
+/* ===== 12-22 개선안: 숫자판 직접 입력(.g-type) · 틀린 까닭 단추(.g-whys) · 풀이 예시(.g-wex) · 확인 중 상태 =====
+   숫자판은 학교 단원 화면의 .u-blank·.u-key 꾸밈을 그대로 쓰고, 자리만 보기 자리(문제 칸 아래쪽)에 맞춘다. 연습장(.g-ink)은 건드리지 않는다 */
+.g-type{display:grid;gap:8px;min-width:0}
+.g-tblanks{gap:10px;flex-wrap:nowrap}
+.g-tblanks .u-blank{flex:1 1 0;min-width:96px;height:60px;display:flex;align-items:center;gap:8px;text-align:left;padding:0 14px;font-size:30px}
+.g-tblanks .u-blank b{flex:1;min-width:0;font-weight:800;white-space:nowrap;overflow:hidden}
+.g-tblanks .u-blank small{flex:none;margin-right:2px}
+.g-tblanks .u-blank.ok{border-color:var(--g-accent);background:rgba(13,130,115,.10)}
+.g-tunit{flex:none;font-size:24px;font-weight:700;color:var(--g-ink2)}
+.g-tgo{flex:none;width:112px;height:60px;font-size:20px!important}
+.g-tgo:disabled{background:#c9d1da;opacity:1}
+.g-tkeys .u-key{height:56px;font-size:26px}
+.g-tkeys .u-key.fn{font-size:18px}
+.g-dot.chk{border-color:var(--g-accent);background:#fff;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 8px rgba(13,130,115,.45)}
+.g-cbtn.chk{border-color:rgba(13,130,115,.45)}
+.gbs p.g-mapnote{margin:-6px 0 16px}
+.g-stat.g-stat4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-card h3.g-unit{font-size:18px;font-weight:700;color:var(--g-ink2);margin:20px 0 0}
+.g-hint.off{display:none}   /* 틀려서 끝난 문제: '눌러야 답이 돼요' 안내는 접는다 */
+.g-whyq{font-size:16px;color:var(--g-ink2);margin-top:10px}
+.g-fb .row.g-whys{margin-top:6px;gap:8px}
+.g-whys .g-btn{flex:1 1 auto;min-height:52px;padding:0 14px;font-size:18px;border-color:var(--g-accent);color:#0a6257}
+.g-whys .g-btn.g-wcard{flex:0 0 auto;border-color:var(--g-line2);color:var(--g-ink2);font-weight:600}
+.g-wbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
+.g-wsteps{flex:1 1 auto;min-height:0;overflow:auto;display:grid;align-content:start;gap:8px;list-style:none;padding:0;margin:0}
+.g-wsteps li{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;align-items:start;padding:8px 12px;border-radius:12px;background:var(--g-inkbg);font-size:21px;font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums}
+.g-wsteps li i{font-style:normal;width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid var(--g-line2);display:grid;place-items:center;font-size:17px;font-weight:800;color:var(--g-ink2)}
+.g-wsteps li.now{background:var(--g-tint)}
+.g-wsteps li.now i{background:var(--g-accent);border-color:transparent;color:#fff}
+.g-wsteps li.ans{background:#fff;border:2px solid var(--g-accent)}
+.g-wsteps li.ans i{background:var(--g-accent);border-color:transparent;color:#fff;font-size:15px}
+.g-wsteps li.ans b{font-weight:800}
+.g-wsteps li.ans small{display:block;font-size:16px;font-weight:600;color:var(--g-ink2)}
+.g-wfoot{flex:none;display:flex}
+.g-wfoot .g-btn{flex:1;min-height:60px;font-size:22px}
+@media (max-width:699px){
+ .g-tblanks .u-blank{height:52px;font-size:24px}.g-tgo{height:52px;width:88px}.g-tkeys .u-key{height:50px}
+ .g-stat.g-stat4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .g-wsteps li{font-size:18px}
+}
+@media (orientation:landscape) and (min-width:700px) and (max-height:640px){
+ .g-type{gap:6px}
+ .g-tblanks .u-blank{height:50px;font-size:26px}
+ .g-tgo{height:50px;width:100px;font-size:18px!important}
+ .g-tkeys .u-key{height:48px;font-size:23px}
+ .g-whyq{font-size:14px;margin-top:6px}
+ .g-whys .g-btn{min-height:48px;font-size:16px;padding:0 10px}
+ .g-wbody{gap:6px}
+ .g-wsteps{gap:5px}
+ .g-wsteps li{font-size:18px;padding:5px 10px;grid-template-columns:30px minmax(0,1fr);column-gap:10px}
+ .g-wsteps li i{width:28px;height:28px;font-size:15px}
+ .g-wsteps li.ans small{font-size:14px}
+ .g-wfoot .g-btn{min-height:50px;font-size:19px}
+}
+@media (orientation:landscape) and (min-width:700px) and (max-height:420px){
+ .g-typed .g-hint,.g-wex .g-hint{display:none}
+ .g-whyq{margin-top:3px}.g-fb .row.g-whys{margin-top:4px}
+ .g-fb.why .t{display:none}   /* 가장 낮은 화면: 까닭 단추가 나올 때는 제목 줄을 접어 한 화면에 */
+ .g-tblanks .u-blank,.g-tgo{height:48px}
+ .g-wsteps li{font-size:16px;padding:3px 10px}
+ .g-wfoot .g-btn{min-height:48px;font-size:18px}
+}
