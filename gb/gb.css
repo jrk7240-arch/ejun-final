@@ -185,8 +185,8 @@ body.gbfull .cr{display:none}
 /* 펜 도구 막대: 새 문제 화면에서는 맨 위 진행 줄 오른쪽(.g-pens 자리)에 가로로 — 연습 칸을 가리지 않는다(12-16) */
 .g-pens{flex:none;align-self:stretch}
 @media (min-width:700px){
- body.gbfull.ink #pentool{top:var(--g-pent,16px);transform:none;bottom:auto;left:var(--g-penl,600px);flex-direction:row;border-radius:12px;padding:3px;gap:3px;border-width:1px}
- body.gbfull.ink #pentool button{min-width:44px;width:auto;height:44px;padding:0 5px;border-radius:10px}
+ body.gbfull.ink #pentool{top:var(--g-pent,16px);transform:none;bottom:auto;left:var(--g-penl,600px);flex-direction:row;border-radius:12px;padding:0;gap:2px;border:0;box-shadow:0 0 0 1px var(--g-line2),var(--g-shadow)}
+ body.gbfull.ink #pentool button{min-width:48px;width:auto;height:48px;padding:0 5px;border-radius:10px}   /* 12-23: 44 → 48px(막대 여백·테두리를 덜어 막대 높이는 52 → 48px) */
  body.gbfull.ink #pentool small{font-size:15px;white-space:nowrap}
  body.gbfull.ink #pentool small br{display:none}
  body.gbfull.ink .g-prog{min-width:24px}
