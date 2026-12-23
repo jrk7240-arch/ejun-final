@@ -9,20 +9,20 @@
 @font-face{font-family:"Pretendard";font-weight:800;font-style:normal;font-display:swap;src:url(font/Pretendard-ExtraBold.subset.woff2) format("woff2")}
 
 :root{
-  /* 시안 A 색 묶음 */
+  
   --g-bg:#f5f8fa;--g-ink:#14213a;--g-ink2:#55627a;--g-accent:#0d8273;--g-on:#fff;--g-tint:#e6f3f1;--g-bad:#c2452d;--g-badtint:#fbefeb;
   --g-line:rgba(20,33,58,.10);--g-line2:rgba(20,33,58,.18);--g-track:rgba(20,33,58,.10);--g-r:16px;
   --g-inkbg:#f3f7f8;--g-inkline:rgba(13,130,115,.55);--g-shadow:0 10px 30px rgba(20,33,58,.08);
-  /* 옛 화면이 쓰는 이름도 같은 색으로 */
+  
   --bg:#f5f8fa;--card:#fff;--ink:#14213a;--sub:#55627a;--line:rgba(20,33,58,.14);--acc:#0d8273;
 }
 html{-webkit-text-size-adjust:100%}
 body{font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--g-bg);color:var(--g-ink);word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-/* 배경 그림은 화면에 붙여 둔다 — 폰에서 화면이 길어져도 아래쪽이 끊기지 않게(시안의 흠) */
+
 body::before{content:"";position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:-1;background:var(--g-bg) url(img/bg.jpg) center/cover no-repeat;pointer-events:none}
 @media print{body::before{display:none}}
 
-/* ---------- 2) 옛 화면(지난 시험 서랍): 구조는 그대로, 색·글꼴·카드 모양만 A안으로 ---------- */
+
 .btn{background:#fff;color:var(--g-ink);border:1px solid var(--g-line2);min-height:44px}
 .btn.p{border-color:transparent}
 .back{color:var(--g-ink2);min-height:48px;min-width:48px;font-weight:700}
@@ -57,7 +57,7 @@ input.t,textarea{border:1px solid var(--g-line2);color:var(--g-ink);background:#
 }
 .cr{color:var(--g-ink2)}
 
-/* ---------- 3) 새 화면 ---------- */
+
 body.gb .wrap{max-width:none;padding:0}
 @media (min-width:700px){body.gb.ink .wrap{padding-left:0}}
 .gbs{font-size:20px;line-height:1.5;color:var(--g-ink)}
@@ -75,7 +75,7 @@ body.gb .wrap{max-width:none;padding:0}
 .g-card{background:#fff;border:1px solid var(--g-line2);border-radius:20px;box-shadow:var(--g-shadow);padding:24px 28px}
 .g-sub{font-size:16px;color:var(--g-ink2)}
 
-/* ===== 첫 화면: 오늘 한 판 (시안 A home) ===== */
+
 .g-home{display:grid;min-height:calc(100vh - 46px);min-height:calc(100dvh - 46px);grid-template-rows:auto minmax(0,1fr) auto;gap:24px;padding:28px 48px 20px;max-width:1280px;margin:0 auto}
 .g-top{display:flex;align-items:center;gap:16px}
 .g-emblem{width:84px;height:84px;object-fit:contain;flex:none}
@@ -103,7 +103,7 @@ body.gb .wrap{max-width:none;padding:0}
 .g-more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .g-more button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;padding:0 20px;font-size:20px;font-weight:700;background:#fff;border:1px solid var(--g-line2);border-radius:var(--g-r);box-shadow:0 2px 8px rgba(20,33,58,.05)}
 .g-more img{width:36px;height:36px;object-fit:contain}
-/* 탭 세로: 카드 아래에 시작 단추 */
+
 @media (orientation:portrait) and (min-width:700px) and (max-width:999px){
  .g-home{padding:28px 32px 20px}
  .g-today{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:24px}
@@ -132,7 +132,7 @@ body.gb .wrap{max-width:none;padding:0}
  .g-more button{justify-content:flex-start;min-height:56px}
 }
 
-/* ===== 문제 화면 (12-16 배치: 왼쪽 문제+정답, 오른쪽 큰 연습 칸 / 세로는 위 문제+정답, 아래 긴 연습 칸) ===== */
+
 .g-game{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,9fr) minmax(0,13fr);gap:16px 20px;padding:16px 28px 20px;max-width:1280px;margin:0 auto;-webkit-user-select:none;user-select:none}
 body.gbfull .cr{display:none}
 .g-bar{grid-column:1 / -1;display:flex;align-items:center;gap:20px;min-height:52px}
@@ -182,18 +182,18 @@ body.gbfull .cr{display:none}
 .g-fb.ok .t{color:var(--g-accent)}.g-fb.no .t{color:var(--g-bad)}
 .g-fb .h{background:#fff;border:1px solid var(--g-line2);border-radius:12px;padding:10px 14px;margin-top:8px}
 .g-fb .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
-/* 펜 도구 막대: 새 문제 화면에서는 맨 위 진행 줄 오른쪽(.g-pens 자리)에 가로로 — 연습 칸을 가리지 않는다(12-16) */
+
 .g-pens{flex:none;align-self:stretch}
 @media (min-width:700px){
  body.gbfull.ink #pentool{top:var(--g-pent,16px);transform:none;bottom:auto;left:var(--g-penl,600px);flex-direction:row;border-radius:12px;padding:0;gap:2px;border:0;box-shadow:0 0 0 1px var(--g-line2),var(--g-shadow)}
- body.gbfull.ink #pentool button{min-width:48px;width:auto;height:48px;padding:0 5px;border-radius:10px}   /* 12-23: 44 → 48px(막대 여백·테두리를 덜어 막대 높이는 52 → 48px) */
+ body.gbfull.ink #pentool button{min-width:48px;width:auto;height:48px;padding:0 5px;border-radius:10px}   
  body.gbfull.ink #pentool small{font-size:15px;white-space:nowrap}
  body.gbfull.ink #pentool small br{display:none}
  body.gbfull.ink .g-prog{min-width:24px}
 }
 .g-ink .g-inkhint{position:absolute;left:14px;top:10px;font-size:15px;color:var(--g-ink2);opacity:.7;pointer-events:none;transition:opacity .2s}
 .g-ink.used .g-inkhint{opacity:0}
-/* 세로(탭·폰): 위 문제+정답(작게) / 아래 긴 연습 칸 */
+
 @media (orientation:portrait) and (max-width:999px),(max-width:699px){
  body.gbfull.ink .g-prog{display:none}
  .g-game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:14px 20px 18px}
@@ -220,7 +220,7 @@ body.gbfull .cr{display:none}
  .g-confirm{margin-top:8px}
 }
 
-/* ===== 끝 화면 · 문제집 차시 ===== */
+
 .g-done{display:grid;height:100vh;height:100dvh;overflow:hidden;place-items:center;padding:24px;text-align:center}
 .g-donebox{width:min(680px,100%);background:#fff;border:1px solid var(--g-line2);border-radius:24px;box-shadow:var(--g-shadow);padding:40px 32px}
 .g-donebox img{width:96px;height:96px;object-fit:contain}
@@ -232,7 +232,7 @@ body.gbfull .cr{display:none}
 .g-booktitle{font-size:44px;font-weight:800;line-height:1.25;margin-top:8px}
 @media (max-width:699px){.g-donebox{padding:28px 20px}.g-donebox h2{font-size:26px}.g-score{font-size:48px}.g-booktitle{font-size:32px}.g-donebox .g-btn.pri{min-height:68px;font-size:22px}}
 
-/* ===== 내려 읽는 화면: 개념 카드 · 개념 지도 · 틀린 문제 · 아빠 보기 ===== */
+
 .g-page{max-width:1100px;margin:0 auto;padding:20px 32px 28px;min-height:calc(100vh - 46px);min-height:calc(100dvh - 46px)}
 .g-phead{display:flex;align-items:center;gap:16px;min-height:56px;margin-bottom:20px}
 .g-phead h1{font-size:30px;font-weight:800;flex:1;min-width:0}
@@ -255,7 +255,7 @@ body.gbfull .cr{display:none}
 .g-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
 .g-foot{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
 .g-foot .g-btn.pri{flex:1 1 320px;min-height:72px;font-size:24px;font-weight:800}
-/* 개념 지도 */
+
 .g-legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:16px;color:var(--g-ink2);margin-bottom:16px}
 .g-legend span{display:inline-flex;align-items:center;gap:8px}
 .g-dot{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #aab3c0;background:#fff}
@@ -269,7 +269,7 @@ body.gbfull .cr{display:none}
 .g-cbtn.prac{border-color:var(--g-accent)}
 .g-cbtn.know{background:var(--g-tint);border-color:transparent}
 .g-cbtn:disabled{opacity:.55;cursor:default}
-/* 아빠 보기 */
+
 .g-tbl{width:100%;border-collapse:collapse;margin-top:12px;font-size:18px;font-variant-numeric:tabular-nums}
 .g-tbl th{font-size:16px;font-weight:600;color:var(--g-ink2);text-align:left;padding:6px 8px;border-bottom:1px solid var(--g-line2)}
 .g-tbl td{padding:10px 8px;border-bottom:1px solid var(--g-line);vertical-align:top}
@@ -316,7 +316,7 @@ body.gbfull .cr{display:none}
  .g-step output{min-width:4.6em}
 }
 
-/* ===== 사각형 실험실 ===== */
+
 .g-lab{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:16px 24px;padding:20px 32px 24px;max-width:1280px;margin:0 auto;-webkit-user-select:none;user-select:none}
 .g-tower{min-height:0;min-width:0;display:flex;flex-direction:column;padding:16px 20px 12px;background:#fff;border:1px solid var(--g-line2);border-radius:20px;box-shadow:var(--g-shadow)}
 .g-tower svg{flex:1 1 0;min-height:0;width:100%;touch-action:none;cursor:grab}
@@ -365,9 +365,9 @@ body.gbfull .cr{display:none}
 @media (max-width:699px){.g-wide{display:none}}
 @media (prefers-reduced-motion:reduce){.gbs *{transition:none!important;animation:none!important}}
 
-/* ===== 📱 의준 새 태블릿(ISE-T100C, 낮은 가로 화면) 맞춤 (2026-12-16 ise) ===== */
+
 @media (orientation:landscape) and (min-width:700px) and (max-height:640px){
- /* 첫 화면: 시작 단추와 아래 단추 줄이 첫 화면에 */
+ 
  .g-home{gap:10px;padding:10px 28px 8px}
  .g-emblem{width:52px;height:52px}
  .g-home #appname{font-size:28px}
@@ -388,7 +388,7 @@ body.gbfull .cr{display:none}
  .g-more{gap:10px}
  .g-more button{min-height:48px;font-size:17px;padding:0 12px}
  .g-more img{width:28px;height:28px}
- /* 문제 화면: 문제 칸을 넓히고 보기는 두 칸으로 → 보기와 확인 단추가 첫 화면에 */
+ 
  .g-game{grid-template-columns:minmax(0,13fr) minmax(0,9fr);gap:8px 14px;padding:6px 18px 8px}
  .g-bar{gap:12px;min-height:48px}
  .g-back{padding:0 14px}
@@ -408,7 +408,7 @@ body.gbfull .cr{display:none}
  .g-fb{margin-top:6px;font-size:15px}.g-fb .t{font-size:18px}.g-fb .h{padding:6px 10px;margin-top:4px}
  .g-fb .row{margin-top:6px}
  .g-ink .g-inkhint{font-size:14px}
- /* 사각형 실험실 */
+ 
  .g-lab{gap:8px 16px;padding:8px 20px 10px}
  .g-tower{padding:8px 12px 6px}
  .g-tower p{font-size:14px}
@@ -416,7 +416,7 @@ body.gbfull .cr{display:none}
  .g-cond{min-height:52px;padding:4px 10px;font-size:16px}
  .g-cond small{font-size:13px}
  .g-labfoot .g-btn{min-height:48px;font-size:17px}
- /* 끝 화면·문제집 차시 */
+ 
  .g-done{padding:8px}
  .g-donebox{padding:14px 24px}
  .g-donebox img{width:56px;height:56px}
@@ -428,7 +428,7 @@ body.gbfull .cr{display:none}
  .g-donebox .g-btn{min-height:48px;font-size:18px}
  .g-donebox .g-btn.pri{min-height:60px;font-size:22px}
 }
-/* 아주 낮은 화면(크롬 주소창+탭 줄이 다 보일 때 약 380): 문제 칸을 조금 더 줄임 */
+
 @media (orientation:landscape) and (min-width:700px) and (max-height:420px){
  .g-bar{min-height:48px}
  .g-game{gap:6px 12px;padding:4px 16px 6px}
@@ -439,7 +439,7 @@ body.gbfull .cr{display:none}
  .g-hint{padding-bottom:2px}
 }
 
-/* ===== 학교 단원(2026-12-18, 시안 A sian.css에서 옮김) — 새 이름은 모두 u- 로 시작(gb.css의 g- 이름과 안 겹침) ===== */
+
 .u-scr button,.u-ans button{-webkit-user-select:none;user-select:none}
 
 .u-scr{display:grid;height:100vh;height:100dvh;overflow:hidden;grid-template-rows:auto minmax(0,1fr);gap:12px;padding:14px 28px 16px;max-width:1280px;margin:0 auto}
@@ -454,7 +454,7 @@ body.gbfull .cr{display:none}
 .u-tick.soft{color:var(--g-ink2);border-color:var(--g-line2)}
 .u-tick.fill{background:var(--g-accent);color:#fff}
 
-/* ---------- A안 들머리: 차시 목록 + 오른쪽 시작 ---------- */
+
 .u-two{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;min-height:0}
 .u-list{min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--g-line2);border-radius:20px;padding:6px 22px;box-shadow:var(--g-shadow)}
 .u-rows{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr)}
@@ -471,14 +471,14 @@ li:first-child>.u-row{border-top:0}
 
 
 
-/* ---------- 개념 카드 ---------- */
+
 .u-fig{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--g-line);background:#fff}
 .u-cols{display:grid;grid-template-columns:minmax(0,10fr) minmax(0,11fr);gap:20px;align-items:start;margin-top:14px}
 .u-stack{display:grid;gap:12px}
 .u-cap{font-size:16px;font-weight:700;color:#0a6257;margin-bottom:6px}
 .u-src{font-size:16px;color:var(--g-ink2);margin-top:14px!important}
 
-/* ---------- 문제 화면 ---------- */
+
 .u-qwrap{flex:1 1 auto;min-height:0;overflow:auto;border-radius:10px}
 .u-qimg{display:block;width:100%;height:auto}
 .u-meta{flex:none;display:flex;gap:8px;align-items:center;font-size:16px;color:var(--g-ink2)}
@@ -508,13 +508,13 @@ li:first-child>.u-row{border-top:0}
 .u-fb .row{display:flex;gap:8px;margin-top:6px}
 .u-wrow{display:flex;gap:8px}
 
-/* ---------- 겹쳐 보는 창(교과서 쪽·약속) ---------- */
+
 .u-ov{position:fixed;inset:0;z-index:50;background:rgba(20,33,58,.55);display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:10px 20px 14px}
 .u-ov .top{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700}
 .u-ov .box{min-height:0;overflow:auto;background:#fff;border-radius:14px;padding:10px;text-align:center}
 .u-ov img{max-width:min(100%,900px);height:auto}
 
-/* ---------- 아빠 보기 ---------- */
+
 .u-ngrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin-top:12px}
 .u-ngrid button{height:52px;border-radius:14px;background:#fff;border:1px solid var(--g-line2);font-size:20px;font-weight:700;padding:0;font-variant-numeric:tabular-nums}
 .u-ngrid button[aria-pressed=true]{background:var(--g-bad);color:#fff!important;border-color:transparent}
@@ -525,7 +525,7 @@ li:first-child>.u-row{border-top:0}
 .u-sum li span{color:var(--g-ink2);font-size:16px}
 .u-note{font-size:16px;color:var(--g-ink2);margin-top:10px!important}
 
-/* ---------- 낮은 가로 화면(ISE-T100C) ---------- */
+
 @media (orientation:landscape) and (min-width:700px) and (max-height:640px){
  .u-scr{gap:8px;padding:6px 18px 8px}
  .u-bar{min-height:48px;gap:12px}
@@ -551,12 +551,12 @@ li:first-child>.u-row{border-top:0}
  .u-meta{display:none}
 }
 .u-rows li{display:grid;min-height:0}.u-row{height:100%}
-/* 12-18 화면 보고 고침 */
+
 .u-blank small{font-size:16px;font-weight:600;color:var(--g-ink2);margin-right:6px}
 @media (orientation:landscape) and (min-width:700px) and (max-height:420px){
 }
 
-/* 앱에 넣으며 더한 것 */
+
 .u-sq .u-qwrap{min-height:80px}
 .u-qimg{max-width:640px;-webkit-user-drag:none;pointer-events:none}
 .u-num.sel{background:#fff;color:var(--g-accent)!important;box-shadow:inset 0 0 0 3px var(--g-accent)}
@@ -572,7 +572,7 @@ li:first-child>.u-row{border-top:0}
 .u-row:disabled{opacity:1;color:inherit}
 .u-ov .box img{display:block;margin:0 auto 10px}
 
-/* 12-21 가로 화면: 문제 칸이 내용 높이만큼만 그려져 왼쪽 아래가 비던 것 → 문제 칸을 화면 아래까지 늘리고, 보기는 남는 자리만큼 키우되(한 줄 최대 120px, 줄 수 --r1/--r2는 gb.js ansHTML) 칸 아래쪽에 모음. 문제와 보기 사이는 문제 옆 필기 자리 */
+
 @media (orientation:landscape) and (min-width:700px){
  .g-game>.g-q{align-self:stretch}
  .g-q:not(.u-sq) .g-ans{flex:1 0 auto;justify-content:flex-end}
@@ -583,8 +583,7 @@ li:first-child>.u-row{border-top:0}
  .g-q:not(.u-sq) .g-picks{--r:var(--r2,2)}
 }
 
-/* ===== 12-22 개선안: 숫자판 직접 입력(.g-type) · 틀린 까닭 단추(.g-whys) · 풀이 예시(.g-wex) · 확인 중 상태 =====
-   숫자판은 학교 단원 화면의 .u-blank·.u-key 꾸밈을 그대로 쓰고, 자리만 보기 자리(문제 칸 아래쪽)에 맞춘다. 연습장(.g-ink)은 건드리지 않는다 */
+
 .g-type{display:grid;gap:8px;min-width:0}
 .g-tblanks{gap:10px;flex-wrap:nowrap}
 .g-tblanks .u-blank{flex:1 1 0;min-width:96px;height:60px;display:flex;align-items:center;gap:8px;text-align:left;padding:0 14px;font-size:30px}
@@ -601,7 +600,7 @@ li:first-child>.u-row{border-top:0}
 .gbs p.g-mapnote{margin:-6px 0 16px}
 .g-stat.g-stat4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .g-card h3.g-unit{font-size:18px;font-weight:700;color:var(--g-ink2);margin:20px 0 0}
-.g-hint.off{display:none}   /* 틀려서 끝난 문제: '눌러야 답이 돼요' 안내는 접는다 */
+.g-hint.off{display:none}   
 .g-whyq{font-size:16px;color:var(--g-ink2);margin-top:10px}
 .g-fb .row.g-whys{margin-top:6px;gap:8px}
 .g-whys .g-btn{flex:1 1 auto;min-height:52px;padding:0 14px;font-size:18px;border-color:var(--g-accent);color:#0a6257}
@@ -640,8 +639,65 @@ li:first-child>.u-row{border-top:0}
 @media (orientation:landscape) and (min-width:700px) and (max-height:420px){
  .g-typed .g-hint,.g-wex .g-hint{display:none}
  .g-whyq{margin-top:3px}.g-fb .row.g-whys{margin-top:4px}
- .g-fb.why .t{display:none}   /* 가장 낮은 화면: 까닭 단추가 나올 때는 제목 줄을 접어 한 화면에 */
+ .g-fb.why .t{display:none}   
  .g-tblanks .u-blank,.g-tgo{height:48px}
  .g-wsteps li{font-size:16px;padding:3px 10px}
  .g-wfoot .g-btn{min-height:48px;font-size:18px}
+}
+
+
+
+.e-us{flex:1;min-height:0;display:flex;flex-direction:column}
+.e-u{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:6px 0;border-top:1px solid var(--g-line)}
+.e-u:first-child{border-top:0}
+.e-ut{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.e-ut b{font-size:22px;font-weight:700;line-height:1.3;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.e-ut .g-sub{flex:none;white-space:nowrap}
+.e-bar{height:12px;border-radius:7px;background:var(--g-line);margin-top:8px;overflow:hidden}
+.e-bar i{display:block;height:100%;border-radius:7px;background:var(--g-accent)}
+.e-us.many{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;grid-auto-rows:minmax(0,1fr)}
+.e-us.many .e-u:nth-child(2){border-top:0}
+.e-us.many .e-ut{display:block}
+.e-us.many .e-u{padding:4px 0}
+.e-us.many .e-ut b{display:block;font-size:18px}
+.e-us.many .e-ut .g-sub{display:block;font-size:14px;line-height:1.3}
+.e-us.many .e-bar{height:8px;margin-top:4px}
+.e-today{display:flex;align-items:center;gap:20px;border-top:1px solid var(--g-line2);padding:14px 0 6px}
+.e-today .g-what{flex:1;min-width:0}
+.e-today .g-what b{font-size:24px}
+.g-more .e-mock{border:2px solid var(--g-accent);color:#0a6257}
+@media (min-width:700px){.g-more.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.e-intro,.e-result{text-align:center}
+.e-rule{list-style:disc;text-align:left;font-size:19px;line-height:1.55;margin:16px auto 0;padding-left:24px;max-width:520px}
+.e-rule li + li{margin-top:6px}
+.e-result .g-tbl{text-align:left;margin-top:12px}
+
+.e-tbl td:last-child{text-align:right;white-space:nowrap}
+.e-form{margin-top:20px;border:1px solid var(--g-line2);border-radius:16px;padding:16px 20px 20px;background:#fafcfd}
+.e-form>b{display:block;font-size:22px;margin-bottom:8px}
+.e-form input{min-height:52px;font:inherit;font-weight:700;padding:0 14px;border:1px solid var(--g-line2);border-radius:14px;background:#fff;color:var(--g-ink)}
+.e-form input[type=number]{width:120px;text-align:right}
+.e-form .g-seg button:disabled{opacity:.45;cursor:default}
+.e-units{flex:1 1 100%}
+.e-msg{margin-top:12px;font-size:17px;font-weight:700;color:var(--g-bad)}
+@media (max-width:699px){
+ .e-ut{display:block}.e-ut b{display:block;font-size:19px;white-space:normal}.e-ut .g-sub{display:block}
+ .e-us.many{grid-template-columns:minmax(0,1fr)}.e-us.many .e-u:nth-child(2){border-top:1px solid var(--g-line)}
+ .e-today{padding:12px 0 10px}.e-today .g-what b{font-size:20px}
+ .e-rule{font-size:17px}
+}
+@media (orientation:landscape) and (min-width:700px) and (max-height:640px){
+ .e-u{padding:4px 0}.e-ut b{font-size:18px}.e-ut .g-sub{font-size:14px}.e-bar{height:10px;margin-top:5px}
+ .e-us.many .e-ut b{font-size:16px}.e-us.many .e-ut .g-sub{font-size:13px}.e-us.many .e-bar{height:7px;margin-top:2px}.e-us.many .e-u{padding:2px 0}
+ .e-today{padding:8px 0 2px;gap:14px}.e-today .g-what b{font-size:20px}
+ .e-rule{font-size:16px;line-height:1.4;margin-top:8px}.e-rule li + li{margin-top:2px}
+ .e-result .g-tbl{margin-top:6px}.e-result .g-tbl th,.e-result .g-tbl td{padding-top:4px;padding-bottom:4px}
+}
+@media (orientation:landscape) and (min-width:700px) and (max-height:420px){
+ .e-u{padding:1px 0}.e-ut b{font-size:16px;line-height:1.2}.e-ut .g-sub{font-size:13px;line-height:1.2}.e-bar{height:6px;margin-top:2px}
+ .e-us.many{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:18px}.e-us.many .e-u:nth-child(3){border-top:0}
+ .e-us.many .e-u{padding:0}.e-us.many .e-ut b{font-size:14px}.e-us.many .e-ut .g-sub{line-height:1.15}.e-us.many .e-bar{height:5px;margin-top:1px}
+ .e-today{padding:2px 0 0}.e-today .g-what b{font-size:17px;line-height:1.2}.e-today .g-how{font-size:13px;line-height:1.2}
+ .e-rule{font-size:15px}
 }
