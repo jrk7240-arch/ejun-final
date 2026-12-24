@@ -678,6 +678,11 @@ li:first-child>.u-row{border-top:0}
 @media (max-width:699px){.e-bys.two .g-tbl + .g-tbl{margin-top:0}.e-bys.two .g-tbl + .g-tbl thead{display:none}}
 
 .e-tbl td:last-child{text-align:right;white-space:nowrap}
+@media (max-width:699px){   
+ .e-tbl,.e-tbl tbody,.e-tbl tr,.e-tbl td{display:block}.e-tbl thead{display:none}
+ .e-tbl tr{padding:10px 0;border-bottom:1px solid var(--g-line)}.e-tbl td{padding:2px 4px;border-bottom:0}
+ .e-tbl td[data-th]::before{content:attr(data-th) ' ';color:var(--g-ink2);font-weight:400}.e-tbl td:last-child{padding-top:8px}
+}
 .e-form{margin-top:20px;border:1px solid var(--g-line2);border-radius:16px;padding:16px 20px 20px;background:#fafcfd}
 .e-form>b{display:block;font-size:22px;margin-bottom:8px}
 .e-form input{min-height:52px;font:inherit;font-weight:700;padding:0 14px;border:1px solid var(--g-line2);border-radius:14px;background:#fff;color:var(--g-ink)}
