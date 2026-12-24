@@ -750,3 +750,7 @@ li:first-child>.u-row{border-top:0}
  .g-q:has(.g-fb:not(:empty)) .g-fb{margin-top:6px;line-height:1.35}
  .g-q:has(.g-fb.why) .g-fig svg{max-height:20dvh}
 }
+
+
+.u-more{position:sticky;bottom:6px;display:block;width:max-content;margin:-34px 0 0 auto;padding:3px 14px;border-radius:999px;background:var(--g-ink);color:#fff;font-size:15px;font-weight:700;line-height:1.5;pointer-events:none}
+.u-more[hidden]{display:none}
