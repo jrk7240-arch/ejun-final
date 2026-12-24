@@ -726,3 +726,27 @@ li:first-child>.u-row{border-top:0}
 @media (orientation:landscape) and (min-width:700px){
  .g-fb>.row:last-child,.u-fb>.row:last-child{position:sticky;bottom:0;z-index:1;background:#fff;box-shadow:0 -6px 6px #fff,0 24px 0 #fff}
 }
+
+
+.g-kbb{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:14px;align-items:center}
+.g-kbf{text-align:center}
+.g-kbf svg{width:auto;height:220px;max-width:100%}
+.g-kbf svg text{font-size:15px}
+.g-kb .g-wsteps{overflow:visible}
+.g-kb .g-wsteps li{font-size:19px;font-weight:500}
+.g-ctab{border-collapse:collapse;width:100%;font-size:17px;line-height:1.35;background:#fff}
+.g-ctab th,.g-ctab td{border:1px solid var(--g-line2);padding:8px 6px;text-align:center;font-weight:600}
+.g-ctab tr:first-child th{font-size:16px;color:var(--g-ink2)}
+.g-ctab td{font-size:20px;font-weight:800;color:#0a6257}
+@media (min-width:900px){.g-kbb{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px}}
+
+
+@media (orientation:landscape) and (min-width:700px) and (min-height:561px) and (max-height:720px){
+ .g-q:has(.g-fb:not(:empty)){padding-top:10px;padding-bottom:10px;gap:4px}
+ .g-q:has(.g-fb:not(:empty)) .g-fig svg{max-height:26dvh}
+ .g-q:has(.g-fb:not(:empty)) .g-ans{padding-top:0}
+ .g-q:has(.g-fb:not(:empty)) .g-pick{min-height:54px;padding-top:2px;padding-bottom:2px}
+ .g-q:has(.g-fb:not(:empty)) .g-pick button{width:48px;height:48px}
+ .g-q:has(.g-fb:not(:empty)) .g-fb{margin-top:6px;line-height:1.35}
+ .g-q:has(.g-fb.why) .g-fig svg{max-height:20dvh}
+}
